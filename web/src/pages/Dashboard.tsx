@@ -8,7 +8,7 @@ import * as api from '../api';
 import { Heatmap } from '../components/Heatmap';
 import { PaceBar } from '../components/PaceBar';
 import { ProgressRing } from '../components/ProgressRing';
-import { TrendChart } from '../components/TrendChart';
+import { StackedBars } from '../components/Charts';
 import { BarCharts, quantityCharts, RatingChart, subjectTimeChart, visibleTrackers } from '../components/AreaCharts';
 import { RangeFilter, presetRange, PRESETS, type RangeKey } from '../components/RangeFilter';
 import { formatDay, formatMonth, formatShort } from '../format';
@@ -134,13 +134,11 @@ function PagesChart({ data, color }: { data: DashboardData; color: string }) {
   return (
     <>
       <div className="chart-title">Pages read per {data.bucket}</div>
-      <TrendChart
-        kind="bar"
+      <StackedBars
         data={data.pagesRead.map((w) => ({ x: w.periodStart, pages: w.pages }))}
         series={[{ key: 'pages', label: 'Pages', color }]}
         xFormat={data.bucket === 'week' ? formatShort : formatMonth}
         unit="pages"
-        runningTotal
       />
     </>
   );

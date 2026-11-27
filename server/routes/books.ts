@@ -1,11 +1,20 @@
 import { eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { bookInput, bookPatch, readingLogInput } from '../../shared/schemas';
-import type { BookWithPage, DateStr } from '../../shared/types';
+import type { Book, BookWithPage, DateStr } from '../../shared/types';
 import type { Db } from '../db/client';
 import { books, readingLog } from '../db/schema';
 import { latestPages } from '../stats/reading';
 import { fail, paramId, validate } from './http';
+
+/** A book's dates must run started ≤ finished ≤ today. Returns the 400 message when they don't. */
+function datesError({ started, finished }: Pick<Book, 'started' | 'finished'>, today: DateStr): string | null {
+  if (started > today) return "started can't be in the future";
+  if (finished === null) return null;
+  if (finished > today) return "finished can't be in the future";
+  if (started > finished) return `started (${started}) can't be after finished (${finished})`;
+  return null;
+}
 
 export function bookRoutes(db: Db, today: () => DateStr) {
   const findBook = (id: number | null) => (id === null ? undefined : db.select().from(books).where(eq(books.id, id)).get());
@@ -20,7 +29,8 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       const input = c.req.valid('json');
       if ((input.startPage ?? 0) > input.totalPages) return fail(c, 400, `startPage must be between 0 and ${input.totalPages}`);
       const started = input.started ?? today();
-      if (started > today()) return fail(c, 400, "started can't be in the future");
+      const datesWrong = datesError({ started, finished: null }, today());
+      if (datesWrong) return fail(c, 400, datesWrong);
       const row = db
         .insert(books)
         .values({ ...input, startPage: input.startPage ?? 0, topic: input.topic ?? null, status: 'reading', started })
@@ -42,9 +52,8 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       const done = (patch.status ?? book.status) === 'done';
       if (patch.finished !== undefined && !done) return fail(c, 400, 'finished can only be set on a book marked done');
       const finished = done ? (patch.finished ?? book.finished ?? today()) : null;
-      if (patch.started !== undefined && patch.started > today()) return fail(c, 400, "started can't be in the future");
-      const started = patch.started ?? book.started;
-      if (started && finished && started > finished) return fail(c, 400, `started (${started}) can't be after finished (${finished})`);
+      const datesWrong = datesError({ started: patch.started ?? book.started, finished }, today());
+      if (datesWrong) return fail(c, 400, datesWrong);
       return c.json(db.update(books).set({ ...patch, finished }).where(eq(books.id, book.id)).returning().get());
     })
     .put('/reading-log', validate('json', readingLogInput), (c) => {
@@ -53,7 +62,8 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       if (!book) return fail(c, 404, 'Book not found');
       if (log.pageReached > book.totalPages) return fail(c, 400, `pageReached must be between 0 and ${book.totalPages}`);
       if (finish && log.pageReached !== book.totalPages) return fail(c, 400, 'finish only applies on the last page');
-      if (finish && book.started && log.date < book.started) return fail(c, 400, `can't finish before the start date (${book.started})`);
+      const datesWrong = finish ? datesError({ started: book.started, finished: log.date }, today()) : null;
+      if (datesWrong) return fail(c, 400, datesWrong);
       const row = db.transaction((tx) => {
         if (finish) tx.update(books).set({ status: 'done', finished: log.date }).where(eq(books.id, book.id)).run();
         return tx

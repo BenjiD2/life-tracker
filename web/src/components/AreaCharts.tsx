@@ -2,9 +2,8 @@ import { addDays, daysBetween } from '../../../shared/dates';
 import { minutesBySubject, minutesFactor, type SubjectGroup } from '../../../shared/subjects';
 import type { DashboardData, Tracker } from '../../../shared/types';
 import { formatMonth, formatShort } from '../format';
-import { SLOTS, TrendChart, type Series } from './TrendChart';
-
-type Row = Record<string, string | number>;
+import type { Row } from './runningTotal';
+import { SLOTS, StackedBars, TrendLines, type Series } from './Charts';
 
 /** One stacked bar chart, built from dashboard data and drawn by `BarCharts`. */
 export interface BarSpec {
@@ -13,8 +12,6 @@ export interface BarSpec {
   series: Series[];
   unit?: string;
   decimals?: boolean;
-  /** Show the legend even for one series, when it says something the title doesn't. */
-  legend?: boolean;
 }
 
 const ESTIMATED_OPACITY = 0.55;
@@ -69,7 +66,6 @@ export function quantityCharts(trackers: Tracker[], data: DashboardData): BarSpe
       title: `Estimated total time per ${data.bucket} (hours)`,
       unit: 'h',
       decimals: true,
-      legend: true, // it carries the "(est.)" marker, even for one tracker
       series: timed.map((t) => {
         const estimated = t.minutesPerUnit !== null;
         return {
@@ -105,7 +101,7 @@ export function BarCharts({ specs, data }: { specs: BarSpec[]; data: DashboardDa
   return specs.map((s) => (
     <div key={s.title}>
       <div className="chart-title">{s.title}</div>
-      <TrendChart kind="bar" data={s.rows} series={s.series} unit={s.unit} decimals={s.decimals} legend={s.legend} runningTotal
+      <StackedBars data={s.rows} series={s.series} unit={s.unit} decimals={s.decimals}
         xFormat={data.bucket === 'week' ? formatShort : formatMonth} />
     </div>
   ));
@@ -124,8 +120,7 @@ export function RatingChart({ ratings, data, color }: { ratings: Tracker[]; data
   return (
     <>
       <div className="chart-title">{ratings.length === 1 ? ratings[0].name : 'Ratings'}</div>
-      <TrendChart
-        kind="line"
+      <TrendLines
         data={rows}
         series={ratings.map((t, i): Series => ({ key: `t${t.id}`, label: t.name, color: ratings.length === 1 ? color : SLOTS[i % SLOTS.length] }))}
         xFormat={formatShort}

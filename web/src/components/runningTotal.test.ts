@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { withRunningTotal } from './running-total';
+import { withRunningTotal } from './runningTotal';
 
 describe('withRunningTotal', () => {
   it('sums every key per row, cumulatively, keeping the row', () => {
@@ -12,7 +12,7 @@ describe('withRunningTotal', () => {
   });
 
   it('treats missing keys as 0 and ignores keys not listed', () => {
-    expect(withRunningTotal<Record<string, string | number>>([{ x: 'a', t1: 1, other: 99 }, { x: 'b' }], ['t1', 't2'])
+    expect(withRunningTotal([{ x: 'a', t1: 1, other: 99 }, { x: 'b' }], ['t1', 't2'])
       .map((r) => r.runningTotal)).toEqual([1, 1]);
   });
 

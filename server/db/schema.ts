@@ -43,7 +43,7 @@ export const books = sqliteTable('books', {
   startPage: integer('start_page').notNull().default(0),
   status: text('status', { enum: BOOK_STATUSES }).notNull(),
   topic: text('topic'),
-  started: text('started'),
+  started: text('started').notNull(),
   finished: text('finished'),
 });
 

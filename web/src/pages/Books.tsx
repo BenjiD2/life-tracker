@@ -4,7 +4,7 @@ import type { BookPatch } from '../../../shared/schemas';
 import type { BookStatus, BookWithPage } from '../../../shared/types';
 import * as api from '../api';
 import { InlineText } from '../components/InlineText';
-import { formatDay, formatShort } from '../format';
+import { formatShort } from '../format';
 import { logPage } from '../logPage';
 import { useAttempt } from '../useAttempt';
 
@@ -57,7 +57,7 @@ export function Books() {
               <div className="row">
                 <strong>{b.title}</strong>
                 <span className="muted">{b.author}{b.topic ? ` · ${b.topic}` : ''}</span>
-                {b.started && <span className="muted">· Started {formatShort(b.started)}</span>}
+                <span className="muted">· Started {formatShort(b.started)}</span>
                 <span style={{ marginLeft: 'auto' }}>{editButton(b)} {statusSelect(b)}</span>
               </div>
               {editor(b)}
@@ -92,7 +92,7 @@ export function Books() {
                 <strong>{b.title}</strong>
                 <span className="muted">{b.author}{b.topic ? ` · ${b.topic}` : ''}</span>
                 <span className="muted" style={{ marginLeft: 'auto' }}>
-                  {b.finished && (b.started ? `${formatShort(b.started)} – ${formatShort(b.finished)}` : formatDay(b.finished))}
+                  {b.finished && `${formatShort(b.started)} – ${formatShort(b.finished)}`}
                 </span>
                 {editButton(b)}
                 {statusSelect(b)}
@@ -177,7 +177,7 @@ function BookEditor({ book, save, error }: { book: BookWithPage; save: (patch: B
           <InlineText type="number" width="6rem" label="Total pages" required value={String(book.totalPages)} onSave={(v) => save({ totalPages: Number(v) })} />
         </label>
         <label className="row muted">Started
-          <InlineText type="date" label="Started" required value={book.started ?? ''} onSave={(v) => save({ started: v })} />
+          <InlineText type="date" label="Started" required value={book.started} onSave={(v) => save({ started: v })} />
         </label>
         <label className="row muted" title="Page you were on when you started tracking this book">Tracking from page
           <InlineText type="number" width="5rem" label="Tracking from page" required value={String(book.startPage)} onSave={(v) => save({ startPage: Number(v) })} />

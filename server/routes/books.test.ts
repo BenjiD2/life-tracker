@@ -1,6 +1,4 @@
-import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
-import { books } from '../db/schema';
 import { setup } from './testing';
 
 async function withBook(totalPages = 200) {
@@ -65,11 +63,10 @@ describe('books', () => {
     expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done' })).body).toMatchObject({ finished: '2026-10-15' });
   });
 
-  it('PATCH works on a legacy book with no start date', async () => {
-    const { req, db, book } = await withBook();
-    db.update(books).set({ started: null }).where(eq(books.id, book.id)).run();
-    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-01' })).body)
-      .toMatchObject({ started: null, finished: '2026-10-01' });
+  it('PATCH finished in the future → 400', async () => {
+    const { req, book } = await withBook(); // today 2026-10-15
+    const r = await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-16' });
+    expect(r).toMatchObject({ status: 400, body: { error: "finished can't be in the future" } });
   });
 
   it('PATCH edits title, author, topic, and total pages', async () => {

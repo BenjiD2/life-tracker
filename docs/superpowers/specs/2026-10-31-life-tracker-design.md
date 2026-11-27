@@ -275,7 +275,7 @@ life-tracker/
 └── web/src/
     ├── api.ts               client typed from the server's routes (Hono hc)
     ├── pages/               Today, Dashboard, Books, Manage
-    └── components/          Heatmap, ProgressRing, PaceBar, TrendChart, …
+    └── components/          Heatmap, ProgressRing, PaceBar, Charts, …
 ```
 
 `stats/` functions take plain arrays plus a `today` date string and return
@@ -306,8 +306,9 @@ plain values, so they can be tested without a database.
     exactly once (400 otherwise).
   - A book's `start_page` is between 0 and `total_pages`, and `total_pages`
     can't drop below `start_page` or any logged `page_reached`.
-  - A book's `started` is not in the future and not after `finished`, and a
-    page log can't mark a book done on a date before `started`.
+  - A book's dates run `started` ≤ `finished` ≤ today, whether set on the book
+    or by a page log that marks it done. `started` is always set (the day
+    the book was added, unless given).
 - **Blank fields:** blanking a page or a required number reverts it; it never
   saves 0.
 - **Logging the last page:** setting `page_reached = total_pages` asks the user
