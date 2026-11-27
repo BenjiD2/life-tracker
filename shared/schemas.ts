@@ -55,13 +55,19 @@ const pages = z.number().int().positive('must be at least 1');
 const optionalText = z.string().trim().min(1).nullish();
 
 const startPage = z.number().int().min(0, 'must be 0 or more');
-export const bookInput = z.object({ title: name, author: name, totalPages: pages, topic: optionalText, startPage: startPage.optional() });
+export const bookInput = z.object({
+  title: name, author: name, totalPages: pages, topic: optionalText, startPage: startPage.optional(),
+  /** When reading began, if not the day the book is added. */
+  started: dateStr.optional(),
+});
 export const bookPatch = z
   .object({
     title: name, author: name, totalPages: pages, topic: optionalText, startPage,
     status: z.enum(BOOK_STATUSES),
     /** When the book was finished, if not today (e.g. the last page was logged on a past date). */
     finished: dateStr,
+    /** When reading began. */
+    started: dateStr,
   })
   .partial()
   .strict();

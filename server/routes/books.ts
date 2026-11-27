@@ -19,9 +19,11 @@ export function bookRoutes(db: Db, today: () => DateStr) {
     .post('/books', validate('json', bookInput), (c) => {
       const input = c.req.valid('json');
       if ((input.startPage ?? 0) > input.totalPages) return fail(c, 400, `startPage must be between 0 and ${input.totalPages}`);
+      const started = input.started ?? today();
+      if (started > today()) return fail(c, 400, "started can't be in the future");
       const row = db
         .insert(books)
-        .values({ ...input, startPage: input.startPage ?? 0, topic: input.topic ?? null, status: 'reading', started: today() })
+        .values({ ...input, startPage: input.startPage ?? 0, topic: input.topic ?? null, status: 'reading', started })
         .returning()
         .get();
       return c.json(row, 201);
@@ -40,6 +42,9 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       const done = (patch.status ?? book.status) === 'done';
       if (patch.finished !== undefined && !done) return fail(c, 400, 'finished can only be set on a book marked done');
       const finished = done ? (patch.finished ?? book.finished ?? today()) : null;
+      if (patch.started !== undefined && patch.started > today()) return fail(c, 400, "started can't be in the future");
+      const started = patch.started ?? book.started;
+      if (started && finished && started > finished) return fail(c, 400, `started (${started}) can't be after finished (${finished})`);
       return c.json(db.update(books).set({ ...patch, finished }).where(eq(books.id, book.id)).returning().get());
     })
     .put('/reading-log', validate('json', readingLogInput), (c) => {
@@ -48,6 +53,7 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       if (!book) return fail(c, 404, 'Book not found');
       if (log.pageReached > book.totalPages) return fail(c, 400, `pageReached must be between 0 and ${book.totalPages}`);
       if (finish && log.pageReached !== book.totalPages) return fail(c, 400, 'finish only applies on the last page');
+      if (finish && book.started && log.date < book.started) return fail(c, 400, `can't finish before the start date (${book.started})`);
       const row = db.transaction((tx) => {
         if (finish) tx.update(books).set({ status: 'done', finished: log.date }).where(eq(books.id, book.id)).run();
         return tx

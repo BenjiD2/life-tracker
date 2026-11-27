@@ -1,4 +1,6 @@
+import { eq } from 'drizzle-orm';
 import { describe, expect, it } from 'vitest';
+import { books } from '../db/schema';
 import { setup } from './testing';
 
 async function withBook(totalPages = 200) {
@@ -12,6 +14,13 @@ describe('books', () => {
     const { req, book } = await withBook();
     expect(book).toMatchObject({ status: 'reading', started: '2026-10-15', finished: null, topic: null });
     expect((await req('GET', '/api/books')).body).toEqual([{ ...book, currentPage: 0 }]);
+  });
+
+  it('POST with started uses it; started in the future → 400', async () => {
+    const { req } = setup('2026-10-15');
+    expect((await req('POST', '/api/books', { title: 'a', author: 'b', totalPages: 10, started: '2026-09-01' })).body)
+      .toMatchObject({ started: '2026-09-01' });
+    expect((await req('POST', '/api/books', { title: 'a', author: 'b', totalPages: 10, started: '2026-10-16' })).status).toBe(400);
   });
 
   it('POST with totalPages 0 → 400', async () => {
@@ -31,13 +40,36 @@ describe('books', () => {
 
   it('PATCH status done with an explicit finished date uses that date', async () => {
     const { req, book } = await withBook();
-    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-10' })).body)
+    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done', started: '2026-10-01', finished: '2026-10-10' })).body)
       .toMatchObject({ status: 'done', finished: '2026-10-10' });
   });
 
   it('PATCH finished on a book that will not be done → 400', async () => {
     const { req, book } = await withBook();
     expect((await req('PATCH', `/api/books/${book.id}`, { finished: '2026-10-10' })).status).toBe(400);
+  });
+
+  it('PATCH started edits it; future → 400; after finished → 400', async () => {
+    const { req, book } = await withBook();
+    expect((await req('PATCH', `/api/books/${book.id}`, { started: '2026-09-01' })).body).toMatchObject({ started: '2026-09-01' });
+    expect((await req('PATCH', `/api/books/${book.id}`, { started: '2026-10-16' })).status).toBe(400);
+    await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-01' });
+    const r = await req('PATCH', `/api/books/${book.id}`, { started: '2026-10-02' });
+    expect(r.status).toBe(400);
+    expect(r.body.error).toContain('finished');
+  });
+
+  it('PATCH finished before started → 400; done with default finished on the start day is fine', async () => {
+    const { req, book } = await withBook(); // started 2026-10-15
+    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-14' })).status).toBe(400);
+    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done' })).body).toMatchObject({ finished: '2026-10-15' });
+  });
+
+  it('PATCH works on a legacy book with no start date', async () => {
+    const { req, db, book } = await withBook();
+    db.update(books).set({ started: null }).where(eq(books.id, book.id)).run();
+    expect((await req('PATCH', `/api/books/${book.id}`, { status: 'done', finished: '2026-10-01' })).body)
+      .toMatchObject({ started: null, finished: '2026-10-01' });
   });
 
   it('PATCH edits title, author, topic, and total pages', async () => {
@@ -111,6 +143,7 @@ describe('PUT /api/reading-log', () => {
 
   it('finish on the last page marks the book done on the date of the log', async () => {
     const { req, book } = await withBook(200);
+    await req('PATCH', `/api/books/${book.id}`, { started: '2026-09-20' });
     const r = await req('PUT', '/api/reading-log', { bookId: book.id, date: '2026-10-01', pageReached: 200, finish: true });
     expect(r).toMatchObject({ status: 200, body: { pageReached: 200 } });
     expect((await req('GET', '/api/books')).body[0]).toMatchObject({ status: 'done', finished: '2026-10-01', currentPage: 200 });
@@ -128,6 +161,13 @@ describe('PUT /api/reading-log', () => {
     expect((await req('PUT', '/api/reading-log', { bookId: book.id, date: '2026-10-01', pageReached: 199, finish: true })).status).toBe(400);
     expect(db.select().from(readingLog).all()).toEqual([]);
     expect((await req('GET', '/api/books')).body[0].status).toBe('reading');
+  });
+
+  it('finishing on a date before the book was started → 400', async () => {
+    const { req, book } = await withBook(200); // started 2026-10-15
+    const r = await req('PUT', '/api/reading-log', { bookId: book.id, date: '2026-10-14', pageReached: 200, finish: true });
+    expect(r.status).toBe(400);
+    expect((await req('GET', '/api/books')).body[0]).toMatchObject({ status: 'reading', currentPage: 0 });
   });
 
   it('unknown book → 404', async () => {
