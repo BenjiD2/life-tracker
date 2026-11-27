@@ -140,6 +140,7 @@ function PagesChart({ data, color }: { data: DashboardData; color: string }) {
         series={[{ key: 'pages', label: 'Pages', color }]}
         xFormat={data.bucket === 'week' ? formatShort : formatMonth}
         unit="pages"
+        runningTotal
       />
     </>
   );

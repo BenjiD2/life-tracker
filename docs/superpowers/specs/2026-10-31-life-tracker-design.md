@@ -210,7 +210,10 @@ Example: *Read 20 books in 2026.*
    show current progress.
 
    Quantity charts never mix units: each unit gets its own bar chart, stacked
-   by tracker. Inside an area card, after the heatmap and goals:
+   by tracker. Every bar chart (including pages read) also draws a **Running
+   total** line: the cumulative sum of its stacks from 0 at the start of the
+   range, on a right-hand axis coloured to match. Inside an area card, after
+   the heatmap and goals:
    - **Estimated time by subject** (hours, stacked by subject, with a final
      "No subject" stack for time-counting trackers outside any subject), shown
      when the area has a subject and two or more stacks have time.

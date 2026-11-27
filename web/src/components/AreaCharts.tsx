@@ -105,7 +105,7 @@ export function BarCharts({ specs, data }: { specs: BarSpec[]; data: DashboardDa
   return specs.map((s) => (
     <div key={s.title}>
       <div className="chart-title">{s.title}</div>
-      <TrendChart kind="bar" data={s.rows} series={s.series} unit={s.unit} decimals={s.decimals} legend={s.legend}
+      <TrendChart kind="bar" data={s.rows} series={s.series} unit={s.unit} decimals={s.decimals} legend={s.legend} runningTotal
         xFormat={data.bucket === 'week' ? formatShort : formatMonth} />
     </div>
   ));

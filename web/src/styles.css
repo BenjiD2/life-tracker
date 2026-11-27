@@ -115,11 +115,13 @@ button.move:disabled { opacity: 0.3; cursor: default; }
 /* --- charts (dataviz reference palette: chrome & ink) --- */
 :root {
   --series-1: #2a78d6; --series-2: #eb6834; --series-3: #1baf7a; --series-4: #eda100;
+  --running-total: #7a4fd1; /* apart from every series slot */
   --grid: #e1e0d9; --axis: #c3c2b7; --ink-muted: #898781;
 }
 @media (prefers-color-scheme: dark) {
   :root {
     --series-1: #3987e5; --series-2: #d95926; --series-3: #199e70; --series-4: #c98500;
+    --running-total: #9d80f2;
     --grid: #2c2c2a; --axis: #383835;
   }
 }
