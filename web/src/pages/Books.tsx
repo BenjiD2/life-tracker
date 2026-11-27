@@ -4,7 +4,7 @@ import type { BookPatch } from '../../../shared/schemas';
 import type { BookStatus, BookWithPage } from '../../../shared/types';
 import * as api from '../api';
 import { InlineText } from '../components/InlineText';
-import { formatDay } from '../format';
+import { formatDay, formatShort } from '../format';
 import { logPage } from '../logPage';
 import { useAttempt } from '../useAttempt';
 
@@ -57,6 +57,7 @@ export function Books() {
               <div className="row">
                 <strong>{b.title}</strong>
                 <span className="muted">{b.author}{b.topic ? ` · ${b.topic}` : ''}</span>
+                {b.started && <span className="muted">· Started {formatShort(b.started)}</span>}
                 <span style={{ marginLeft: 'auto' }}>{editButton(b)} {statusSelect(b)}</span>
               </div>
               {editor(b)}
@@ -90,7 +91,9 @@ export function Books() {
               <div className="row">
                 <strong>{b.title}</strong>
                 <span className="muted">{b.author}{b.topic ? ` · ${b.topic}` : ''}</span>
-                <span className="muted" style={{ marginLeft: 'auto' }}>{b.finished ? formatDay(b.finished) : ''}</span>
+                <span className="muted" style={{ marginLeft: 'auto' }}>
+                  {b.started && b.finished && `${formatShort(b.started)} – `}{b.finished ? formatDay(b.finished) : ''}
+                </span>
                 {editButton(b)}
                 {statusSelect(b)}
               </div>
@@ -124,7 +127,8 @@ export function Books() {
 }
 
 function AddBook({ onAdded }: { onAdded: () => Promise<unknown> }) {
-  const [form, setForm] = useState({ title: '', author: '', totalPages: '', startPage: '', topic: '' });
+  const empty = { title: '', author: '', totalPages: '', startPage: '', topic: '', started: '' };
+  const [form, setForm] = useState(empty);
   const { errors, attempt } = useAttempt(onAdded);
   const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
 
@@ -133,9 +137,9 @@ function AddBook({ onAdded }: { onAdded: () => Promise<unknown> }) {
     attempt('add', async () => {
       await api.createBook({
         title: form.title, author: form.author, totalPages: Number(form.totalPages), topic: form.topic || null,
-        startPage: form.startPage ? Number(form.startPage) : undefined,
+        startPage: form.startPage ? Number(form.startPage) : undefined, started: form.started || undefined,
       });
-      setForm({ title: '', author: '', totalPages: '', startPage: '', topic: '' });
+      setForm(empty);
     });
   }
 
@@ -148,6 +152,9 @@ function AddBook({ onAdded }: { onAdded: () => Promise<unknown> }) {
         <input type="number" aria-label="Total pages" placeholder="Pages" style={{ width: '6rem' }} value={form.totalPages} onChange={set('totalPages')} />
         <input type="number" aria-label="Already at page" placeholder="Already at page" title="If you started before tracking, the page you're on now" style={{ width: '9rem' }} value={form.startPage} onChange={set('startPage')} />
         <input type="text" aria-label="Topic" placeholder="Topic (optional)" value={form.topic} onChange={set('topic')} />
+        <label className="row muted" title="When you started reading; blank means today">Started
+          <input type="date" aria-label="Started" max={todayLocal()} value={form.started} onChange={set('started')} />
+        </label>
         <button type="submit" className="primary">Add</button>
       </form>
       {errors.add && <div className="field-error">{errors.add}</div>}
@@ -169,8 +176,11 @@ function BookEditor({ book, save, error }: { book: BookWithPage; save: (patch: B
         <label className="row muted">Pages
           <InlineText type="number" width="6rem" label="Total pages" required value={String(book.totalPages)} onSave={(v) => save({ totalPages: Number(v) })} />
         </label>
-        <label className="row muted" title="Page you were on when you started tracking this book">Started at page
-          <InlineText type="number" width="5rem" label="Started at page" required value={String(book.startPage)} onSave={(v) => save({ startPage: Number(v) })} />
+        <label className="row muted">Started
+          <InlineText type="date" label="Started" required value={book.started ?? ''} onSave={(v) => save({ started: v })} />
+        </label>
+        <label className="row muted" title="Page you were on when you started tracking this book">Tracking from page
+          <InlineText type="number" width="5rem" label="Tracking from page" required value={String(book.startPage)} onSave={(v) => save({ startPage: Number(v) })} />
         </label>
         <label className="row muted">Topic
           <InlineText label="Topic" width="8rem" placeholder="none" value={book.topic ?? ''} onSave={(v) => save({ topic: v.trim() || null })} />

@@ -232,7 +232,9 @@ Example: *Read 20 books in 2026.*
    nothing in the range says so instead of showing empty charts.
 3. **Books.** Books being read now (with progress bars and a page-update
    input), a finished shelf, a dropped list, adding books (optionally with the
-   page already reached), editing a book's details, and changing status.
+   page already reached and the date started), editing a book's details, and
+   changing status. Each book shows its start date (`started`: the day it was
+   added unless set; editable); finished books show started – finished.
 4. **Manage.** Create and edit areas, trackers, goals, and checklist items.
    Trackers are archived; areas, goals, and checklist items are deleted (areas
    only when empty, section 7). A goal's title, target, target days, and
@@ -299,6 +301,8 @@ plain values, so they can be tested without a database.
     exactly once (400 otherwise).
   - A book's `start_page` is between 0 and `total_pages`, and `total_pages`
     can't drop below `start_page` or any logged `page_reached`.
+  - A book's `started` is not in the future and not after `finished`, and a
+    page log can't mark a book done on a date before `started`.
 - **Blank fields:** blanking a page or a required number reverts it; it never
   saves 0.
 - **Logging the last page:** setting `page_reached = total_pages` asks the user
