@@ -92,7 +92,7 @@ export function Books() {
                 <strong>{b.title}</strong>
                 <span className="muted">{b.author}{b.topic ? ` · ${b.topic}` : ''}</span>
                 <span className="muted" style={{ marginLeft: 'auto' }}>
-                  {b.started && b.finished && `${formatShort(b.started)} – `}{b.finished ? formatDay(b.finished) : ''}
+                  {b.finished && (b.started ? `${formatShort(b.started)} – ${formatShort(b.finished)}` : formatDay(b.finished))}
                 </span>
                 {editButton(b)}
                 {statusSelect(b)}

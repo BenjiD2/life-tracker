@@ -212,7 +212,8 @@ Example: *Read 20 books in 2026.*
    Quantity charts never mix units: each unit gets its own bar chart, stacked
    by tracker. Every bar chart (including pages read) also draws a **Running
    total** line: the cumulative sum of its stacks from 0 at the start of the
-   range, on a right-hand axis coloured to match. Inside an area card, after
+   range, on a right-hand axis coloured to match. It always has dots: a
+   chart has at most ~26 buckets, so they never crowd. Inside an area card, after
    the heatmap and goals:
    - **Estimated time by subject** (hours, stacked by subject, with a final
      "No subject" stack for time-counting trackers outside any subject), shown
@@ -236,8 +237,9 @@ Example: *Read 20 books in 2026.*
 3. **Books.** Books being read now (with progress bars and a page-update
    input), a finished shelf, a dropped list, adding books (optionally with the
    page already reached and the date started), editing a book's details, and
-   changing status. Each book shows its start date (`started`: the day it was
-   added unless set; editable); finished books show started – finished.
+   changing status. Reading and finished books show the start date (`started`: the
+   day it was added unless set; editable in a book's details); finished books
+   show started – finished.
 4. **Manage.** Create and edit areas, trackers, goals, and checklist items.
    Trackers are archived; areas, goals, and checklist items are deleted (areas
    only when empty, section 7). A goal's title, target, target days, and

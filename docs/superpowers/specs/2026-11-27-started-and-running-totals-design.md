@@ -1,8 +1,8 @@
 # Book Start Dates and Running Totals: Design
 
 **Date:** 2026-11-27
-**Status:** Approved, not yet implemented. Branch `started-and-running-totals`.
-Once it's implemented, fold it into `2026-10-31-life-tracker-design.md`, which is the authority.
+**Status:** Implemented 2026-11-27 on branch `started-and-running-totals` and folded into
+`2026-10-31-life-tracker-design.md`, which is now the authority. Kept as the record of why.
 
 ## 1. Why
 

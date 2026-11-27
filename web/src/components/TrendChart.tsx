@@ -1,7 +1,7 @@
 import {
   Bar, CartesianGrid, ComposedChart, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
 } from 'recharts';
-import { RUNNING_TOTAL_KEY, withRunningTotal } from '../../../shared/running-total';
+import { RUNNING_TOTAL_KEY, RUNNING_TOTAL_LABEL, withRunningTotal } from '../../../shared/running-total';
 
 // Categorical slots in fixed order (dataviz reference palette); a series keeps its slot by position, never by rank.
 export const SLOTS = ['var(--series-1)', 'var(--series-2)', 'var(--series-3)', 'var(--series-4)'];
@@ -42,7 +42,7 @@ export function TrendChart({
   runningTotal?: boolean;
   legend?: boolean;
 }) {
-  const seriesLabel = (key: unknown) => (key === RUNNING_TOTAL_KEY ? 'Running total' : series.find((s) => s.key === key)?.label);
+  const seriesLabel = (key: unknown) => (key === RUNNING_TOTAL_KEY ? RUNNING_TOTAL_LABEL : series.find((s) => s.key === key)?.label);
   const axis = { stroke: 'var(--axis)', tick: { fill: 'var(--ink-muted)', fontSize: 11 }, tickLine: false };
   const common = (
     <>
@@ -88,7 +88,7 @@ export function TrendChart({
             <>
               <YAxis yAxisId="total" orientation="right" axisLine={false} tickLine={false} width={decimals ? 48 : 36}
                 tick={{ fill: 'var(--running-total)', fontSize: 11 }} allowDecimals={decimals} />
-              <Line yAxisId="total" dataKey={RUNNING_TOTAL_KEY} name="Running total" stroke="var(--running-total)" strokeWidth={2}
+              <Line yAxisId="total" dataKey={RUNNING_TOTAL_KEY} name={RUNNING_TOTAL_LABEL} stroke="var(--running-total)" strokeWidth={2}
                 dot={{ r: 3, fill: 'var(--running-total)', stroke: 'var(--surface)', strokeWidth: 1 }} activeDot={{ r: 5 }}
                 isAnimationActive={false} />
             </>
