@@ -234,7 +234,7 @@ Example: *Read 20 books in 2026.*
    Feelings and the 1–5 rating are independent; neither requires the other.
 
    The wheel is an SVG sunburst, 600 × 600, with a side panel (selected path,
-   hint, **Log feeling**, and an "Already logged" note that disables Log when
+   hint, **Log feeling**, and an "Already logged on this day" note that disables Log when
    the path is already logged that day). The full wheel shows all three rings,
    wedge angles weighted by the number of specific words. Clicking a wedge
    selects its path: with children, the wheel zooms so that feeling sits in the
@@ -291,7 +291,8 @@ Example: *Read 20 books in 2026.*
    - **Feelings per week / month:** stacked bars per bucket, one stack per core
      feeling (wheel order, wheel colours), height = feelings logged in that
      bucket whose path starts with that core; the legend gives each core's total
-     in the range. No running total.
+     in the range. The tooltip names the bare core, lists only the cores with
+     feelings in that bucket and says "1 feeling" / "N feelings". No running total.
    - **Feelings on the N days rated 1–2:** the paths logged on low-mood days
      (§3) in the range, at the depth they were logged, with counts and a bar in
      the core colour: top 8, ties in wheel order. A shallower path is its own

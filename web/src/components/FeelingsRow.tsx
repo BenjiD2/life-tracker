@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { coreColor, formatPath } from '../../../shared/feelings';
+import { coreColorOr, formatPath } from '../../../shared/feelings';
 import type { DateStr, FeelingLog } from '../../../shared/types';
 import { FeelingWheel } from './FeelingWheel';
 
@@ -26,7 +26,7 @@ export function FeelingsRow({ date, feelings, onLog, onRemove, error }: Props) {
           <span
             key={f.id}
             className="feeling-chip"
-            style={{ background: `color-mix(in srgb, ${coreColor(f.path[0])} 30%, var(--surface))`, borderColor: coreColor(f.path[0]) }}
+            style={{ background: `color-mix(in srgb, ${coreColorOr(f.path[0], 'var(--muted)')} 30%, var(--surface))`, borderColor: coreColorOr(f.path[0], 'var(--muted)') }}
           >
             {formatPath(f.path)}
             <button type="button" className="chip-x" aria-label={`Remove ${formatPath(f.path)}`} onClick={() => onRemove(f.id)}>×</button>

@@ -1,4 +1,4 @@
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import { coreColor, formatPath } from '../../../shared/feelings';
 import { focusOf, ringCount, sectorPath, wheelLayout } from './wheelLayout';
 
@@ -21,6 +21,14 @@ type Props = { loggedToday: string[][]; onLog: (path: string[]) => void; onClose
 export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
   const [selected, setSelected] = useState<string[]>([]);
   const focus = focusOf(selected);
+  const centreRef = useRef<HTMLButtonElement>(null);
+  const focusKey = focus.join('/');
+  const mounted = useRef(false);
+  // A zoom unmounts the focused wedge; hand keyboard focus to the centre button (not on first mount).
+  useEffect(() => {
+    if (mounted.current) centreRef.current?.focus();
+    mounted.current = true;
+  }, [focusKey]);
   const rings = ringCount(focus);
   const ringW = (R1 - R0) / rings;
   const selIsLeaf = selected.length === 3;
@@ -93,6 +101,7 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
           {wedges}
         </svg>
         <button
+          ref={centreRef}
           type="button"
           className="wheel-centre"
           style={{ background: centreCore ? tint(centreCore, 22) : undefined }}
@@ -115,7 +124,7 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
           <button type="button" className="primary" disabled={!selected.length || isDupe} onClick={() => onLog(selected)}>
             Log feeling
           </button>
-          {isDupe && <span className="muted wheel-hint">Already logged today</span>}
+          {isDupe && <span className="muted wheel-hint">Already logged on this day</span>}
           <button type="button" className="link" onClick={onClose}>
             Close
           </button>

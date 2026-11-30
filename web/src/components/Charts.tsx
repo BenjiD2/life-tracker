@@ -14,6 +14,8 @@ const yAxisWidth = (decimals: boolean) => (decimals ? 48 : 36);
 export interface Series {
   key: string;
   label: string;
+  /** Legend text when it should differ from `label` (the tooltip name), e.g. to add a total. */
+  legendLabel?: string;
   color: string;
   /** Bar fill opacity; lighter marks an estimated series. */
   opacity?: number;
@@ -26,10 +28,16 @@ interface ChartProps {
 }
 
 /** What every chart shares: recessive grid, one x axis, the left y axis, hover tooltip, optional legend. */
-function chrome({ xFormat, unit, legend, cursor, yAxis }: {
+function chrome({ xFormat, unit, unitOne, hideZero, legend, legendLabels, cursor, yAxis }: {
   xFormat?: (x: string) => string;
   unit?: string;
+  /** Singular unit for a value of exactly 1. */
+  unitOne?: string;
+  /** Leave out tooltip rows whose value is 0. */
+  hideZero?: boolean;
   legend: boolean;
+  /** Legend text by series name, where it differs from the name. */
+  legendLabels?: Record<string, string>;
   cursor: ComponentProps<typeof Tooltip>['cursor'];
   yAxis: ComponentProps<typeof YAxis>;
 }) {
@@ -44,11 +52,11 @@ function chrome({ xFormat, unit, legend, cursor, yAxis }: {
           active && payload?.length ? (
             <div className="chart-tooltip">
               <div style={{ fontWeight: 600, marginBottom: 2 }}>{xFormat ? xFormat(String(label)) : label}</div>
-              {payload.filter((p) => p.value !== undefined && p.value !== null).map((p) => (
+              {payload.filter((p) => p.value !== undefined && p.value !== null && !(hideZero && p.value === 0)).map((p) => (
                 <div key={String(p.dataKey)} className="row">
                   <span className="swatch" style={{ background: p.color }} />
                   <span>{p.name}</span>
-                  <span style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>{p.value}{unit ? ` ${unit}` : ''}</span>
+                  <span style={{ marginLeft: 'auto', fontVariantNumeric: 'tabular-nums' }}>{p.value}{unit ? ` ${p.value === 1 && unitOne ? unitOne : unit}` : ''}</span>
                 </div>
               ))}
             </div>
@@ -57,7 +65,7 @@ function chrome({ xFormat, unit, legend, cursor, yAxis }: {
       />
       {legend && <Legend iconType="square" iconSize={10} wrapperStyle={{ fontSize: 12 }} itemSorter={null} // drawing order: the saved series order, then the running total
         // Legend text stays in ink; the swatch alone carries the series color.
-        formatter={(value) => <span style={{ color: 'var(--muted)' }}>{value}</span>} />}
+        formatter={(value) => <span style={{ color: 'var(--muted)' }}>{legendLabels?.[value] ?? value}</span>} />}
     </>
   );
 }
@@ -67,8 +75,12 @@ function chrome({ xFormat, unit, legend, cursor, yAxis }: {
  * right-hand axis, so the growing total never squashes the bars. The legend always shows, to name the line
  * (with `runningTotal={false}` there is no line or right axis; the legend names the series).
  */
-export function StackedBars({ data, series, xFormat, unit, decimals = false, runningTotal = true }: ChartProps & {
+export function StackedBars({ data, series, xFormat, unit, unitOne, hideZero, decimals = false, runningTotal = true }: ChartProps & {
   unit?: string;
+  /** Singular unit for a value of 1 ("1 feeling"). */
+  unitOne?: string;
+  /** Hide 0-value tooltip rows (a stack of many sparse series). */
+  hideZero?: boolean;
   /** Draw the running-total line and its right axis (default). Off where a cumulative sum means nothing (feelings). */
   runningTotal?: boolean;
   /** Allow fractional y ticks (e.g. hours). */
@@ -78,7 +90,9 @@ export function StackedBars({ data, series, xFormat, unit, decimals = false, run
     <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
       <ComposedChart data={runningTotal ? withRunningTotal(data, series.map((s) => s.key)) : data} barCategoryGap="25%">
         {chrome({
-          xFormat, unit, legend: true, cursor: { fill: 'var(--cell-empty)', opacity: 0.6 },
+          xFormat, unit, unitOne, hideZero, legend: true,
+          legendLabels: Object.fromEntries(series.filter((s) => s.legendLabel).map((s) => [s.label, s.legendLabel!])),
+          cursor: { fill: 'var(--cell-empty)', opacity: 0.6 },
           yAxis: { width: yAxisWidth(decimals), allowDecimals: decimals },
         })}
         {series.map((s, i) => (

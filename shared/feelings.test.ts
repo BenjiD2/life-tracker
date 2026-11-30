@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FeelingNode } from './feelings';
-import { PATH_SEP, WHEEL, comparePaths, coreColor, formatPath, isOnWheel, joinPath, splitPath } from './feelings';
+import { PATH_SEP, WHEEL, comparePaths, coreColor, coreColorOr, formatPath, isOnWheel, joinPath, splitPath } from './feelings';
 
 const names = (nodes: FeelingNode[]): string[] => nodes.flatMap((n) => [n.name, ...names(n.children)]);
 
@@ -46,5 +46,12 @@ describe('coreColor', () => {
   it('returns a hex colour and throws on an unknown core', () => {
     expect(coreColor('Fearful')).toMatch(/^#[0-9a-fA-F]{6}$/);
     expect(() => coreColor('Calm')).toThrow();
+  });
+});
+
+describe('coreColorOr', () => {
+  it('returns the core colour, or the fallback for an unknown core without throwing', () => {
+    expect(coreColorOr('Fearful', 'grey')).toBe(coreColor('Fearful'));
+    expect(coreColorOr('Calm', 'grey')).toBe('grey');
   });
 });

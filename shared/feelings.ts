@@ -44,7 +44,13 @@ export const coreColor = (core: string): string => {
   return found.color;
 };
 
-/** Wheel order level by level (index among siblings); a prefix sorts before its extensions. */
+/** Like coreColor, but returns `fallback` for a core not on the wheel (stored rows can outlive wheel edits). */
+export const coreColorOr = (core: string, fallback: string): string => WHEEL.find((c) => c.name === core)?.color ?? fallback;
+
+/**
+ * Wheel order level by level (index among siblings); a prefix sorts before its extensions.
+ * Unknown names sort first (index -1); callers validate with isOnWheel.
+ */
 export const comparePaths = (a: string[], b: string[]): number => {
   let siblings: FeelingNode[] = WHEEL;
   for (let i = 0; i < Math.min(a.length, b.length); i++) {
