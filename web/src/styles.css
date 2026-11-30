@@ -164,6 +164,7 @@ button.move:disabled { opacity: 0.3; cursor: default; }
 .wheel-wedge.dim { opacity: 0.35; }
 .wheel-label { pointer-events: none; fill: var(--text); }
 .wheel-label.on-core { fill: #1d1d1b; } /* core fills are mid-bright in both themes; fixed dark ink keeps contrast */
+.wheel-label.on-core.on-dark { fill: #fff; }
 .wheel-centre {
   position: absolute; left: 50%; top: 50%; width: 24.7%; height: 24.7%; transform: translate(-50%, -50%);
   border-radius: 50%; border: none; padding: 0.4rem; background: var(--bg);
@@ -187,3 +188,10 @@ button.move:disabled { opacity: 0.3; cursor: default; }
 .chip-x { border: none; background: none; padding: 0 0.3rem; color: var(--muted); line-height: 1; cursor: pointer; }
 .chip-x:hover { color: var(--error); }
 .feeling-wheel-slot { grid-column: 1 / -1; margin-top: 0.5rem; }
+
+.low-feelings { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; gap: 0.35rem; }
+.low-feelings li { display: grid; grid-template-columns: minmax(8rem, 16rem) 2.2rem 1fr; align-items: center; gap: 0.6rem; font-size: 0.85rem; }
+.low-count { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.low-bar { height: 8px; border-radius: 4px; background: var(--cell-empty); overflow: hidden; }
+.low-bar > span { display: block; height: 100%; border-radius: 4px; }
+@media (max-width: 600px) { .low-feelings li { grid-template-columns: 1fr 2.2rem; } .low-bar { grid-column: 1 / -1; } }

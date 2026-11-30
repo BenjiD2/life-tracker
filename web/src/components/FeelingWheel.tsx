@@ -13,6 +13,8 @@ const MIN_FONT = 7; // floor: a long word shrinks to this but is never dropped
 const sameLeading = (a: string[], b: string[]) => a.length <= b.length && a.every((x, i) => x === b[i]);
 const samePath = (a: string[], b: string[]) => a.length === b.length && sameLeading(a, b);
 const tint = (core: string, pct: number) => `color-mix(in srgb, ${core} ${pct}%, var(--surface))`;
+// Core-ring label ink: white on the darker cores, near-black on the lighter ones (both pass 3.7:1 or better).
+const DARK_CORES = new Set(['Sad', 'Angry', 'Bad']);
 
 type Props = { loggedToday: string[][]; onLog: (path: string[]) => void; onClose: () => void };
 
@@ -70,7 +72,7 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
         />
         {showLabel && (
           <text
-            className={`wheel-label${w.level === 1 ? ' on-core' : ''}`}
+            className={`wheel-label${w.level === 1 ? ` on-core${DARK_CORES.has(w.path[0]) ? ' on-dark' : ''}` : ''}`}
             transform={`translate(${C} ${C}) rotate(${(mid - 90).toFixed(2)}) translate(${rm.toFixed(1)} 0)${mid > 180 ? ' rotate(180)' : ''}`}
             fontSize={fontSize.toFixed(1)}
             fontWeight={w.level === 1 || chosen ? 650 : 500}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { isBooksArea } from '../../../shared/books-area';
+import { isMoodArea } from '../../../shared/mood-area';
 import { isDateStr, todayLocal } from '../../../shared/dates';
 import { groupBySubject } from '../../../shared/subjects';
 import type { Area, DashboardData, DateStr, GoalWithProgress, Tracker } from '../../../shared/types';
@@ -9,6 +10,7 @@ import { Heatmap } from '../components/Heatmap';
 import { PaceBar } from '../components/PaceBar';
 import { ProgressRing } from '../components/ProgressRing';
 import { StackedBars } from '../components/Charts';
+import { FeelingsSection } from '../components/FeelingsSection';
 import { BarCharts, quantityCharts, RatingChart, subjectTimeChart, visibleTrackers } from '../components/AreaCharts';
 import { RangeFilter, presetRange, PRESETS, type RangeKey } from '../components/RangeFilter';
 import { formatDay, formatMonth, formatShort } from '../format';
@@ -106,6 +108,8 @@ function AreaCard({ area, activeDates, data, trackers, showPages }: {
       {subjects.map((g) => <SubjectSection key={g.key} label={g.label!} trackers={g.trackers} data={data} color={area.color} />)}
 
       {showPages && <PagesChart data={data} color={area.color} />}
+
+      {isMoodArea(area) && <FeelingsSection data={data} />}
     </section>
   );
 }

@@ -3,12 +3,12 @@ export type Core = FeelingNode & { color: string };
 
 /** [colour, { middle feeling: [specific feelings] }]; key order is clockwise wheel order. */
 const RAW: Record<string, [string, Record<string, string[]>]> = {
-  Happy: ['#E5846C', { Playful: ['Aroused', 'Cheeky'], Content: ['Free', 'Joyful'], Interested: ['Curious', 'Inquisitive'], Proud: ['Successful', 'Confident'], Accepted: ['Respected', 'Valued'], Powerful: ['Courageous', 'Creative'], Peaceful: ['Loving', 'Thankful'], Trusting: ['Sensitive', 'Intimate'], Optimistic: ['Hopeful', 'Inspired'] }],
-  Sad: ['#CE7A88', { Lonely: ['Isolated', 'Abandoned'], Vulnerable: ['Victimised', 'Fragile'], Despair: ['Grief', 'Powerless'], Guilty: ['Ashamed', 'Remorseful'], Depressed: ['Empty', 'Inferior'], Hurt: ['Disappointed', 'Embarrassed'] }],
-  Disgusted: ['#A97CB6', { Disapproving: ['Judgmental', 'Embarrassed'], Disappointed: ['Appalled', 'Revolted'], Awful: ['Nauseated', 'Detestable'], Repelled: ['Horrified', 'Hesitant'] }],
-  Angry: ['#7473B2', { 'Let down': ['Betrayed', 'Resentful'], Humiliated: ['Disrespected', 'Ridiculed'], Bitter: ['Indignant', 'Violated'], Mad: ['Furious', 'Jealous'], Aggressive: ['Provoked', 'Hostile'], Frustrated: ['Infuriated', 'Annoyed'], Distant: ['Withdrawn', 'Numb'], Critical: ['Sceptical', 'Dismissive'] }],
-  Fearful: ['#19A3BE', { Scared: ['Helpless', 'Frightened'], Anxious: ['Overwhelmed', 'Worried'], Insecure: ['Inadequate', 'Inferior'], Weak: ['Worthless', 'Insignificant'], Rejected: ['Excluded', 'Persecuted'], Threatened: ['Nervous', 'Exposed'] }],
-  Bad: ['#2BB89A', { Bored: ['Indifferent', 'Apathetic'], Busy: ['Pressured', 'Rushed'], Stressed: ['Overwhelmed', 'Out of control'], Tired: ['Sleepy', 'Unfocused'] }],
+  Happy: ['#EA876C', { Playful: ['Aroused', 'Cheeky'], Content: ['Free', 'Joyful'], Interested: ['Curious', 'Inquisitive'], Proud: ['Successful', 'Confident'], Accepted: ['Respected', 'Valued'], Powerful: ['Courageous', 'Creative'], Peaceful: ['Loving', 'Thankful'], Trusting: ['Sensitive', 'Intimate'], Optimistic: ['Hopeful', 'Inspired'] }],
+  Sad: ['#B9566C', { Lonely: ['Isolated', 'Abandoned'], Vulnerable: ['Victimised', 'Fragile'], Despair: ['Grief', 'Powerless'], Guilty: ['Ashamed', 'Remorseful'], Depressed: ['Empty', 'Inferior'], Hurt: ['Disappointed', 'Embarrassed'] }],
+  Disgusted: ['#B58BCB', { Disapproving: ['Judgmental', 'Embarrassed'], Disappointed: ['Appalled', 'Revolted'], Awful: ['Nauseated', 'Detestable'], Repelled: ['Horrified', 'Hesitant'] }],
+  Angry: ['#5654A8', { 'Let down': ['Betrayed', 'Resentful'], Humiliated: ['Disrespected', 'Ridiculed'], Bitter: ['Indignant', 'Violated'], Mad: ['Furious', 'Jealous'], Aggressive: ['Provoked', 'Hostile'], Frustrated: ['Infuriated', 'Annoyed'], Distant: ['Withdrawn', 'Numb'], Critical: ['Sceptical', 'Dismissive'] }],
+  Fearful: ['#3DBBE0', { Scared: ['Helpless', 'Frightened'], Anxious: ['Overwhelmed', 'Worried'], Insecure: ['Inadequate', 'Inferior'], Weak: ['Worthless', 'Insignificant'], Rejected: ['Excluded', 'Persecuted'], Threatened: ['Nervous', 'Exposed'] }],
+  Bad: ['#168A6C', { Bored: ['Indifferent', 'Apathetic'], Busy: ['Pressured', 'Rushed'], Stressed: ['Overwhelmed', 'Out of control'], Tired: ['Sleepy', 'Unfocused'] }],
   Surprised: ['#E8A64C', { Startled: ['Shocked', 'Dismayed'], Confused: ['Disillusioned', 'Perplexed'], Amazed: ['Astonished', 'Awe'], Excited: ['Eager', 'Energetic'] }],
 };
 

@@ -64,16 +64,19 @@ function chrome({ xFormat, unit, legend, cursor, yAxis }: {
 
 /**
  * Stacked bars of every series, plus a running-total line of the stacks' cumulative sum on its own
- * right-hand axis, so the growing total never squashes the bars. The legend always shows, to name the line.
+ * right-hand axis, so the growing total never squashes the bars. The legend always shows, to name the line
+ * (with `runningTotal={false}` there is no line or right axis; the legend names the series).
  */
-export function StackedBars({ data, series, xFormat, unit, decimals = false }: ChartProps & {
+export function StackedBars({ data, series, xFormat, unit, decimals = false, runningTotal = true }: ChartProps & {
   unit?: string;
+  /** Draw the running-total line and its right axis (default). Off where a cumulative sum means nothing (feelings). */
+  runningTotal?: boolean;
   /** Allow fractional y ticks (e.g. hours). */
   decimals?: boolean;
 }) {
   return (
     <ResponsiveContainer width="100%" height={CHART_HEIGHT}>
-      <ComposedChart data={withRunningTotal(data, series.map((s) => s.key))} barCategoryGap="25%">
+      <ComposedChart data={runningTotal ? withRunningTotal(data, series.map((s) => s.key)) : data} barCategoryGap="25%">
         {chrome({
           xFormat, unit, legend: true, cursor: { fill: 'var(--cell-empty)', opacity: 0.6 },
           yAxis: { width: yAxisWidth(decimals), allowDecimals: decimals },
@@ -84,11 +87,15 @@ export function StackedBars({ data, series, xFormat, unit, decimals = false }: C
             stroke="var(--surface)" strokeWidth={2}
             radius={i === series.length - 1 ? [4, 4, 0, 0] : 0} isAnimationActive={false} />
         ))}
-        <YAxis yAxisId="total" orientation="right" axisLine={false} tickLine={false} width={yAxisWidth(decimals)}
-          tick={{ fill: 'var(--running-total)', fontSize: 11 }} allowDecimals={decimals} />
-        <Line yAxisId="total" dataKey={RUNNING_TOTAL_KEY} name="Running total" stroke="var(--running-total)" strokeWidth={2}
-          dot={{ r: 3, fill: 'var(--running-total)', stroke: 'var(--surface)', strokeWidth: 1 }} activeDot={{ r: 5 }}
-          isAnimationActive={false} />
+        {runningTotal && (
+          <>
+            <YAxis yAxisId="total" orientation="right" axisLine={false} tickLine={false} width={yAxisWidth(decimals)}
+              tick={{ fill: 'var(--running-total)', fontSize: 11 }} allowDecimals={decimals} />
+            <Line yAxisId="total" dataKey={RUNNING_TOTAL_KEY} name="Running total" stroke="var(--running-total)" strokeWidth={2}
+              dot={{ r: 3, fill: 'var(--running-total)', stroke: 'var(--surface)', strokeWidth: 1 }} activeDot={{ r: 5 }}
+              isAnimationActive={false} />
+          </>
+        )}
       </ComposedChart>
     </ResponsiveContainer>
   );
