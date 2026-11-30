@@ -177,3 +177,13 @@ button.move:disabled { opacity: 0.3; cursor: default; }
 .wheel-selected { font-size: 1.1rem; font-weight: 600; min-height: 1.6rem; }
 .wheel-hint { font-size: 0.85rem; }
 .wheel-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
+
+/* --- Feelings row on Today --- */
+.feeling-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center; }
+.feeling-chip {
+  display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.3rem 0.15rem 0.6rem;
+  border: 1px solid; border-radius: 999px; font-size: 0.9rem;
+}
+.chip-x { border: none; background: none; padding: 0 0.3rem; color: var(--muted); line-height: 1; cursor: pointer; }
+.chip-x:hover { color: var(--error); }
+.feeling-wheel-slot { grid-column: 1 / -1; margin-top: 0.5rem; }

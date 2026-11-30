@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { isBooksArea } from '../../../shared/books-area';
+import { isMoodArea } from '../../../shared/mood-area';
 import { addDays, todayLocal } from '../../../shared/dates';
 import { groupBySubject } from '../../../shared/subjects';
-import type { Area, BookWithPage, DateStr, Entry, GoalWithProgress, Tracker } from '../../../shared/types';
+import type { Area, BookWithPage, DateStr, Entry, FeelingLog, GoalWithProgress, Tracker } from '../../../shared/types';
 import * as api from '../api';
+import { FeelingsRow } from '../components/FeelingsRow';
 import { GoalStrip } from '../components/GoalStrip';
 import { InlineText } from '../components/InlineText';
 import { TrackerInput } from '../components/TrackerInput';
@@ -16,6 +18,7 @@ export function Today() {
   const [areas, setAreas] = useState<Area[]>([]);
   const [trackers, setTrackers] = useState<Tracker[]>([]);
   const [entries, setEntries] = useState<Entry[]>([]);
+  const [feelings, setFeelings] = useState<FeelingLog[]>([]);
   const [books, setBooks] = useState<BookWithPage[]>([]);
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -38,6 +41,8 @@ export function Today() {
     let live = true;
     clearErrors();
     api.getEntries(date).then((e) => live && setEntries(e)).catch((e) => setLoadError(api.errorMessage(e)));
+    setFeelings([]);
+    api.getFeelings(date).then((f) => live && setFeelings(f)).catch((e) => setLoadError(api.errorMessage(e)));
     return () => { live = false; };
   }, [date]);
 
@@ -50,6 +55,20 @@ export function Today() {
     attempt(`t${t.id}`, async () => {
       await api.deleteEntry(t.id, date);
       setEntries((prev) => prev.filter((e) => e.trackerId !== t.id));
+    });
+  const logFeeling = async (path: string[]) => {
+    let ok = false;
+    await attempt('feelings', async () => {
+      const row = await api.logFeeling({ date, path });
+      setFeelings((prev) => [...prev.filter((f) => f.id !== row.id), row].sort((a, b) => a.id - b.id));
+      ok = true;
+    });
+    return ok;
+  };
+  const removeFeeling = (id: number) =>
+    attempt('feelings', async () => {
+      await api.deleteFeeling(id);
+      setFeelings((prev) => prev.filter((f) => f.id !== id));
     });
   const savePage = (b: BookWithPage, page: number) => attempt(`b${b.id}`, () => logPage(b, date, page));
 
@@ -73,7 +92,8 @@ export function Today() {
 
       {areas.map((area) => {
         const own = active.filter((t) => t.areaId === area.id);
-        if (own.length === 0) return null;
+        const mood = isMoodArea(area);
+        if (own.length === 0 && !mood) return null;
         return (
           <section key={area.id} className="card area-card" style={{ borderLeftColor: area.color }}>
             <h2>{area.name}</h2>
@@ -92,6 +112,9 @@ export function Today() {
                 ))}
               </div>
             ))}
+            {mood && (
+              <FeelingsRow key={date} date={date} feelings={feelings} onLog={logFeeling} onRemove={removeFeeling} error={errors.feelings} />
+            )}
           </section>
         );
       })}
