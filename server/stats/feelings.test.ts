@@ -16,6 +16,12 @@ describe('feelings stats', () => {
     expect(r[1].counts.Happy).toBe(1);
   });
 
+  it('feelingsPerBucket ignores cores that are not on the wheel, including Object.prototype names', () => {
+    const rows = [{ date: '2026-10-01', path: 'constructor' }, { date: '2026-10-01', path: 'Gone/Old' }];
+    const [b] = feelingsPerBucket(rows, '2026-10-01', '2026-10-01', 'week');
+    expect(Object.keys(b.counts)).toEqual(['Happy', 'Sad', 'Disgusted', 'Angry', 'Fearful', 'Bad', 'Surprised']);
+  });
+
   it('lowMoodDates: any rating tracker at 1 or 2, inside the range', () => {
     const e = [
       { trackerId: 1, date: '2026-10-01', value: 2 }, { trackerId: 1, date: '2026-10-02', value: 3 },

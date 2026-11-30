@@ -21,7 +21,7 @@ export function feelingsPerBucket(
     if (r.date < from || r.date > to) continue;
     const counts = byStart.get(periodBounds(r.date, bucket).start)?.counts;
     const core = splitPath(r.path)[0];
-    if (counts && core in counts) counts[core] += 1;
+    if (counts && Object.hasOwn(counts, core)) counts[core] += 1; // not `in`: that also matches inherited keys like `constructor`
   }
   return out;
 }

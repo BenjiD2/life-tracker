@@ -246,7 +246,10 @@ Example: *Read 20 books in 2026.*
    the full wheel. Wedges are keyboard-focusable (Enter / Space) with the path
    as accessible name. The wheel closes only after a successful log; a log
    response that arrives after the selected date has changed is ignored (and a
-   stale failure isn't shown under the new date).
+   stale failure isn't shown under the new date). Removing follows the same
+   rule, and a failed remove re-reads the day's feelings, so a chip already
+   removed elsewhere disappears. The day's list loads merged by id, so a
+   feeling logged while it loads survives the load's older reply.
 2. **Dashboard.** A time-range filter above the cards: presets (last 4 weeks,
    last 12 weeks (default), last 6 months, this year, last 12 months) and a
    custom from–to range, kept in the URL. One card per area: heatmap of active

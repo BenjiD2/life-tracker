@@ -72,6 +72,8 @@ input[type='checkbox'] { width: 1.15rem; height: 1.15rem; accent-color: var(--ac
   gap: 0.2rem 1rem; padding: 0.35rem 0;
 }
 .tracker + .tracker { border-top: 1px solid var(--border); }
+/* The Feelings row follows a subject-group <div>, not a .tracker; after the bare <h2> (no trackers) it gets no line. */
+div + .feelings-row { border-top: 1px solid var(--border); }
 .field-error { grid-column: 2; color: var(--error); font-size: 0.85rem; }
 /* An error inside a wrapping .row: on its own line, under the inputs it's about. */
 .row-error { grid-column: auto; flex-basis: 100%; }

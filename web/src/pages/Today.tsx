@@ -44,7 +44,8 @@ export function Today() {
     clearErrors();
     api.getEntries(date).then((e) => live && setEntries(e)).catch((e) => setLoadError(api.errorMessage(e)));
     setFeelings([]);
-    api.getFeelings(date).then((f) => live && setFeelings(f)).catch((e) => setLoadError(api.errorMessage(e)));
+    // Merge, not replace: a feeling logged while this read was in flight must survive its (older) reply.
+    api.getFeelings(date).then((f) => live && setFeelings((prev) => mergeFeelings(prev, f))).catch((e) => setLoadError(api.errorMessage(e)));
     return () => { live = false; };
   }, [date]);
 
@@ -71,16 +72,26 @@ export function Today() {
       }
       // The date may have changed while the request was in flight: don't merge a stale row.
       if (dateRef.current !== forDate) return;
-      setFeelings((prev) => [...prev.filter((f) => f.id !== row.id), row].sort((a, b) => a.id - b.id));
+      setFeelings((prev) => mergeFeelings(prev, [row]));
       ok = true;
     });
     return ok;
   };
-  const removeFeeling = (id: number) =>
-    attempt('feelings', async () => {
-      await api.deleteFeeling(id);
-      setFeelings((prev) => prev.filter((f) => f.id !== id));
+  const removeFeeling = (id: number) => {
+    const forDate = date;
+    return attempt('feelings', async () => {
+      try {
+        await api.deleteFeeling(id);
+      } catch (e) {
+        if (dateRef.current !== forDate) return; // a stale failure must not show under the new date
+        // Our list may be wrong (say, removed in another tab, so this is a 404): re-read it, keeping the chip only if the server still has it.
+        const fresh = await api.getFeelings(forDate).catch(() => null);
+        if (fresh && dateRef.current === forDate) setFeelings((prev) => mergeFeelings(prev.filter((f) => f.id !== id), fresh));
+        throw e;
+      }
+      setFeelings((prev) => prev.filter((f) => f.id !== id)); // ids are unique across dates, so harmless if the date moved
     });
+  };
   const savePage = (b: BookWithPage, page: number) => attempt(`b${b.id}`, () => logPage(b, date, page));
 
   const today = todayLocal();
@@ -142,6 +153,12 @@ export function Today() {
       {active.length === 0 && !loadError && <p className="muted">No trackers yet. Add some on the Manage page.</p>}
     </div>
   );
+}
+
+/** Union by id (incoming wins), in id order, which is log order. */
+function mergeFeelings(prev: FeelingLog[], incoming: FeelingLog[]): FeelingLog[] {
+  const ids = new Set(incoming.map((f) => f.id));
+  return [...prev.filter((f) => !ids.has(f.id)), ...incoming].sort((a, b) => a.id - b.id);
 }
 
 function PageRow({ book, onSave, error }: { book: BookWithPage; onSave: (page: number) => void; error?: string }) {

@@ -19,7 +19,7 @@ export function FeelingsRow({ date, feelings, onLog, onRemove, error }: Props) {
     if (await onLog(path)) setOpen(false);
   };
   return (
-    <div className="tracker" data-date={date}>
+    <div className="tracker feelings-row" data-date={date}>
       <span className="tracker-name">Feelings</span>
       <div className="tracker-control feeling-chips">
         {feelings.map((f) => (

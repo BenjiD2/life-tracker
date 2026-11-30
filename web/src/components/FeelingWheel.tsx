@@ -23,11 +23,12 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
   const focus = focusOf(selected);
   const centreRef = useRef<HTMLButtonElement>(null);
   const focusKey = focus.join('/');
-  const mounted = useRef(false);
-  // A zoom unmounts the focused wedge; hand keyboard focus to the centre button (not on first mount).
+  const prevFocusKey = useRef(focusKey);
+  // A zoom unmounts the focused wedge; hand keyboard focus to the centre button. Compare keys rather than
+  // using a "mounted" flag: StrictMode re-runs effects with refs kept, and the key is unchanged on that re-run.
   useEffect(() => {
-    if (mounted.current) centreRef.current?.focus();
-    mounted.current = true;
+    if (prevFocusKey.current !== focusKey) centreRef.current?.focus();
+    prevFocusKey.current = focusKey;
   }, [focusKey]);
   const rings = ringCount(focus);
   const ringW = (R1 - R0) / rings;
