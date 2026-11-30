@@ -152,3 +152,28 @@ button.move:disabled { opacity: 0.3; cursor: default; }
 .range-filter button.on { background: var(--accent); border-color: var(--accent); color: #fff; }
 .range-custom { display: inline-flex; gap: 0.4rem; align-items: center; margin-left: auto; }
 .range-note { font-size: 0.82rem; color: var(--muted); margin: -0.5rem 0 1rem; }
+
+/* Feelings wheel */
+.wheel-picker { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; }
+.wheel-stage { position: relative; width: 600px; max-width: 100%; aspect-ratio: 1; flex: none; }
+.wheel-stage svg { width: 100%; height: 100%; display: block; }
+.wheel-wedge path { cursor: pointer; stroke: var(--surface); stroke-width: 1.5; transition: opacity 0.25s ease, filter 0.15s ease; }
+.wheel-wedge path:hover { filter: brightness(1.08) saturate(1.1); }
+.wheel-wedge path:focus-visible { outline: none; stroke: var(--accent); stroke-width: 3; }
+.wheel-wedge.chosen path { stroke: var(--text); stroke-width: 2.5; }
+.wheel-wedge.dim { opacity: 0.35; }
+.wheel-label { pointer-events: none; fill: var(--text); }
+.wheel-label.on-core { fill: #1d1d1b; } /* core fills are mid-bright in both themes; fixed dark ink keeps contrast */
+.wheel-centre {
+  position: absolute; left: 50%; top: 50%; width: 24.7%; height: 24.7%; transform: translate(-50%, -50%);
+  border-radius: 50%; border: none; padding: 0.4rem; background: var(--bg);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+}
+.wheel-centre-name { font-weight: 650; font-size: 1.05rem; line-height: 1.15; }
+.wheel-centre-hint { font-weight: 650; font-size: 0.82rem; line-height: 1.15; }
+.wheel-centre-sub { font-size: 0.72rem; margin-top: 0.2rem; }
+.wheel-side { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.9rem; }
+.wheel-side-label { font-size: 0.8rem; margin-bottom: 0.25rem; }
+.wheel-selected { font-size: 1.1rem; font-weight: 600; min-height: 1.6rem; }
+.wheel-hint { font-size: 0.85rem; }
+.wheel-actions { display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap; }
