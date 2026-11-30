@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Today: logging feelings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f6f6f3;color:#1d1d1b;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:#2f5bd3}a:hover{color:#1f3f99}
+button{font:inherit;color:inherit;background:#fff;border:1px solid #e2e1dc;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer}
+button:hover:not(:disabled){border-color:#6b6b66}
+button:disabled{opacity:0.4;cursor:default}
+.rate{width:2.4rem;height:2.2rem}
+.rate.on{background:#2f5bd3;border-color:#2f5bd3;color:#fff}
+.primary{background:#2f5bd3;border-color:#2f5bd3;color:#fff}
+.link{border:none;background:none;color:#2f5bd3;padding:0}
+</style>
+</helmet>
+<div style="min-height: 780px; display: flex; flex-direction: column">
+  <nav style="display: flex; gap: 1.2rem; align-items: center; padding: 0.8rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e1dc; flex-wrap: wrap">
+    <span style="font-weight: 650; margin-right: auto">Life Tracker</span>
+    <a href="#" style="color: #1d1d1b; font-weight: 600; text-decoration: none">Today</a>
+    <a href="Dashboard.dc.html" style="color: #6b6b66; text-decoration: none">Dashboard</a>
+    <a href="#" style="color: #6b6b66; text-decoration: none">Books</a>
+    <a href="#" style="color: #6b6b66; text-decoration: none">Manage</a>
+  </nav>
+  <main style="width: 100%; max-width: 1040px; margin: 0 auto; padding: 1.5rem 16px 4rem; box-sizing: border-box">
+    <div style="display: flex; gap: 0.5rem; align-items: center; margin-bottom: 1rem">
+      <button type="button" aria-label="Previous day">‹</button>
+      <button type="button" aria-label="Next day" disabled>›</button>
+      <span style="font-weight: 600; margin-left: 0.4rem">Sunday 29 November</span>
+    </div>
+
+    <section style="background: #ffffff; border: 1px solid #e2e1dc; border-left: 4px solid #1baf7a; border-radius: 10px; padding: 1rem 1.2rem">
+      <h2 style="margin: 0 0 0.6rem; font-size: 1.05rem">Mood</h2>
+
+      <div style="display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; align-items: center; gap: 0.2rem 1rem; padding: 0.35rem 0">
+        <span>Mood</span>
+        <div role="group" aria-label="Mood rating" style="display: inline-flex; gap: 0.3rem">
+          <sc-for list="{{ ratings }}" as="r" hint-placeholder-count="5">
+            <button type="button" class="{{ r.cls }}" aria-pressed="{{ r.on }}" onClick="{{ r.pick }}">{{ r.n }}</button>
+          </sc-for>
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: minmax(8rem, 14rem) 1fr; align-items: start; gap: 0.2rem 1rem; padding: 0.6rem 0 0.35rem; border-top: 1px solid #e2e1dc">
+        <span style="padding-top: 0.35rem">Feelings</span>
+        <div style="display: flex; flex-direction: column; gap: 0.7rem; min-width: 0">
+          <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; align-items: center">
+            <sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+              <span style="{{ c.style }}">
+                <span style="{{ c.dot }}"></span>
+                <span>{{ c.label }}</span>
+                <button type="button" aria-label="{{ c.removeLabel }}" onClick="{{ c.remove }}" style="border: none; background: none; padding: 0 0.15rem; color: #6b6b66; font-size: 1rem; line-height: 1">×</button>
+              </span>
+            </sc-for>
+            <sc-if value="{{ notPicking }}" hint-placeholder-val="{{ true }}">
+              <button type="button" class="link" onClick="{{ open }}">+ Add feeling</button>
+            </sc-if>
+          </div>
+
+          <sc-if value="{{ picking }}" hint-placeholder-val="{{ false }}">
+            <div style="border: 1px solid #e2e1dc; border-radius: 8px; padding: 0.8rem; background: #f6f6f3; display: flex; flex-direction: column; gap: 0.7rem">
+              <div style="display: flex; flex-wrap: wrap; gap: 0.35rem; align-items: center; font-size: 0.92rem">
+                <button type="button" class="link" onClick="{{ toTop }}">How are you feeling?</button>
+                <sc-for list="{{ crumbs }}" as="k" hint-placeholder-count="0">
+                  <span style="color: #6b6b66">›</span>
+                  <button type="button" class="link" onClick="{{ k.go }}" style="{{ k.style }}">{{ k.name }}</button>
+                </sc-for>
+              </div>
+
+              <sc-if value="{{ hasOptions }}" hint-placeholder-val="{{ true }}">
+                <div style="display: flex; flex-wrap: wrap; gap: 0.4rem">
+                  <sc-for list="{{ options }}" as="o" hint-placeholder-count="7">
+                    <button type="button" onClick="{{ o.pick }}" style="{{ o.style }}">
+                      <span style="{{ o.dot }}"></span>
+                      <span>{{ o.name }}</span>
+                      <sc-if value="{{ o.more }}" hint-placeholder-val="{{ true }}"><span style="color: #6b6b66">›</span></sc-if>
+                    </button>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <div style="font-size: 0.85rem; color: #6b6b66">{{ hint }}</div>
+
+              <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
+                <button type="button" class="primary" onClick="{{ log }}" disabled="{{ cannotLog }}">{{ logLabel }}</button>
+                <button type="button" onClick="{{ back }}" disabled="{{ atTop }}">Back</button>
+                <button type="button" class="link" onClick="{{ cancel }}" style="margin-left: 0.3rem">Cancel</button>
+                <sc-if value="{{ isDupe }}" hint-placeholder-val="{{ false }}">
+                  <span style="font-size: 0.85rem; color: #6b6b66">Already logged today</span>
+                </sc-if>
+              </div>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </section>
+
+    <p style="color: #6b6b66; font-size: 0.85rem; margin-top: 1rem">Mockup: click through to try it. Ratings and feelings are separate; feelings are coloured by their core feeling from the wheel.</p>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":780}}'>
+var RAW = {
+  Happy: ['#E5846C', { Playful: ['Aroused', 'Cheeky'], Content: ['Free', 'Joyful'], Interested: ['Curious', 'Inquisitive'], Proud: ['Successful', 'Confident'], Accepted: ['Respected', 'Valued'], Powerful: ['Courageous', 'Creative'], Peaceful: ['Loving', 'Thankful'], Trusting: ['Sensitive', 'Intimate'], Optimistic: ['Hopeful', 'Inspired'] }],
+  Sad: ['#CE7A88', { Lonely: ['Isolated', 'Abandoned'], Vulnerable: ['Victimised', 'Fragile'], Despair: ['Grief', 'Powerless'], Guilty: ['Ashamed', 'Remorseful'], Depressed: ['Empty', 'Inferior'], Hurt: ['Disappointed', 'Embarrassed'] }],
+  Disgusted: ['#A97CB6', { Disapproving: ['Judgmental', 'Embarrassed'], Disappointed: ['Appalled', 'Revolted'], Awful: ['Nauseated', 'Detestable'], Repelled: ['Horrified', 'Hesitant'] }],
+  Angry: ['#7473B2', { 'Let down': ['Betrayed', 'Resentful'], Humiliated: ['Disrespected', 'Ridiculed'], Bitter: ['Indignant', 'Violated'], Mad: ['Furious', 'Jealous'], Aggressive: ['Provoked', 'Hostile'], Frustrated: ['Infuriated', 'Annoyed'], Distant: ['Withdrawn', 'Numb'], Critical: ['Sceptical', 'Dismissive'] }],
+  Fearful: ['#19A3BE', { Scared: ['Helpless', 'Frightened'], Anxious: ['Overwhelmed', 'Worried'], Insecure: ['Inadequate', 'Inferior'], Weak: ['Worthless', 'Insignificant'], Rejected: ['Excluded', 'Persecuted'], Threatened: ['Nervous', 'Exposed'] }],
+  Bad: ['#2BB89A', { Bored: ['Indifferent', 'Apathetic'], Busy: ['Pressured', 'Rushed'], Stressed: ['Overwhelmed', 'Out of control'], Tired: ['Sleepy', 'Unfocused'] }],
+  Surprised: ['#E8A64C', { Startled: ['Shocked', 'Dismayed'], Confused: ['Disillusioned', 'Perplexed'], Amazed: ['Astonished', 'Awe'], Excited: ['Eager', 'Energetic'] }]
+};
+var WHEEL = Object.keys(RAW).map(function (name) {
+  var mids = RAW[name][1];
+  return { name: name, color: RAW[name][0], kids: Object.keys(mids).map(function (m) {
+    return { name: m, kids: mids[m].map(function (l) { return { name: l, kids: [] }; }) };
+  }) };
+});
+function colorOf(core) { return WHEEL.filter(function (w) { return w.name === core; })[0].color; }
+function tint(c, p) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, white)'; }
+function dot(c) { return 'width: 9px; height: 9px; border-radius: 50%; flex: none; background: ' + c; }
+var CHIP = 'display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.25rem 0.4rem 0.25rem 0.6rem; border-radius: 999px; font-size: 0.92rem; ';
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { rating: 2, feelings: [['Fearful', 'Anxious', 'Worried'], ['Bad', 'Tired']], picking: false, path: [] };
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var level = WHEEL;
+    s.path.forEach(function (n) { level = level.filter(function (x) { return x.name === n; })[0].kids; });
+    var core = s.path.length ? colorOf(s.path[0]) : null;
+    var key = s.path.join(' › ');
+    var isDupe = s.path.length > 0 && s.feelings.some(function (f) { return f.join(' › ') === key; });
+
+    var hint;
+    if (!s.path.length) hint = 'Start broad. You can stop at any level.';
+    else if (!level.length) hint = 'That’s the most specific it gets.';
+    else hint = 'Narrow it down, or log “' + s.path[s.path.length - 1] + '” as it is.';
+
+    return {
+      ratings: [1, 2, 3, 4, 5].map(function (n) {
+        return { n: n, on: s.rating === n, cls: s.rating === n ? 'rate on' : 'rate',
+          pick: function () { self.setState({ rating: s.rating === n ? null : n }); } };
+      }),
+      chips: s.feelings.map(function (f, i) {
+        var c = colorOf(f[0]);
+        return { label: f.join(' › '), removeLabel: 'Remove ' + f.join(' › '),
+          style: CHIP + 'background: ' + tint(c, 22) + '; border: 1px solid ' + c,
+          dot: dot(c),
+          remove: function () { self.setState({ feelings: s.feelings.filter(function (_, j) { return j !== i; }) }); } };
+      }),
+      picking: s.picking,
+      notPicking: !s.picking,
+      open: function () { self.setState({ picking: true, path: [] }); },
+      cancel: function () { self.setState({ picking: false, path: [] }); },
+      toTop: function () { self.setState({ path: [] }); },
+      back: function () { self.setState({ path: s.path.slice(0, -1) }); },
+      atTop: s.path.length === 0,
+      crumbs: s.path.map(function (n, i) {
+        return { name: n, style: i === s.path.length - 1 ? 'color: #1d1d1b; font-weight: 600' : '',
+          go: function () { self.setState({ path: s.path.slice(0, i + 1) }); } };
+      }),
+      hasOptions: level.length > 0,
+      options: level.map(function (o) {
+        var c = core || o.color;
+        return { name: o.name, more: o.kids.length > 0,
+          style: 'display: inline-flex; align-items: center; gap: 0.45rem; border-radius: 999px; padding: 0.35rem 0.8rem; background: ' + tint(c, s.path.length ? 14 : 24) + '; border: 1px solid ' + c,
+          dot: dot(c),
+          pick: function () { self.setState({ path: s.path.concat([o.name]) }); } };
+      }),
+      hint: hint,
+      isDupe: isDupe,
+      cannotLog: s.path.length === 0 || isDupe,
+      logLabel: s.path.length ? 'Log “' + key + '”' : 'Log',
+      log: function () {
+        if (!s.path.length || isDupe) return;
+        self.setState({ feelings: s.feelings.concat([s.path]), picking: false, path: [] });
+      }
+    };
+  }
+}
+</script>
+</body>
+</html>

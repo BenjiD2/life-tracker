@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option A: zooming wheel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f6f6f3;color:#1d1d1b;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:#2f5bd3}a:hover{color:#1f3f99}
+button{font:inherit;color:inherit;background:#fff;border:1px solid #e2e1dc;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer}
+button:disabled{opacity:0.4;cursor:default}
+.primary{background:#2f5bd3;border-color:#2f5bd3;color:#fff}
+.link{border:none;background:none;color:#2f5bd3;padding:0}
+.wedge{transition:opacity .25s ease, filter .15s ease}
+.wedge:hover{filter:brightness(1.08) saturate(1.1)}
+.lbl{transition:opacity .25s ease}
+</style>
+</helmet>
+<div style="min-height: 900px">
+  <main style="width: 100%; max-width: 1040px; margin: 0 auto; padding: 1.5rem 16px 3rem; box-sizing: border-box">
+    <section style="background: #ffffff; border: 1px solid #e2e1dc; border-left: 4px solid #1baf7a; border-radius: 10px; padding: 1rem 1.2rem">
+      <h2 style="margin: 0 0 0.2rem; font-size: 1.05rem">Feelings</h2>
+      <div style="font-size: 0.85rem; color: #6b6b66; margin-bottom: 0.8rem">Tap any ring. The wheel zooms into what you tap; tap the centre to zoom back out.</div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center">
+        <div style="position: relative; width: 600px; height: 600px; flex: none">
+          <sc-for list="{{ wedges }}" as="w" hint-placeholder-count="7">
+            <svg viewBox="0 0 600 600" width="600" height="600" style="position: absolute; left: 0; top: 0; pointer-events: none" aria-hidden="true">
+              <path class="wedge" d="{{ w.d }}" style="{{ w.style }}" onClick="{{ w.pick }}"></path>
+            </svg>
+          </sc-for>
+          <sc-for list="{{ labels }}" as="l" hint-placeholder-count="7">
+            <div class="lbl" style="{{ l.style }}"><span style="{{ l.inner }}">{{ l.text }}</span></div>
+          </sc-for>
+          <button type="button" onClick="{{ up }}" aria-label="{{ centerAria }}" style="{{ centerStyle }}">
+            <span style="font-weight: 650; font-size: {{ centerSize }}; line-height: 1.15">{{ centerText }}</span>
+            <sc-if value="{{ zoomed }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 0.72rem; color: #4a4a46; margin-top: 0.2rem">↺ zoom out</span>
+            </sc-if>
+          </button>
+        </div>
+
+        <div style="flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 0.9rem">
+          <div>
+            <div style="font-size: 0.8rem; color: #6b6b66; margin-bottom: 0.25rem">Selected</div>
+            <div style="font-size: 1.1rem; font-weight: 600; min-height: 1.6rem">{{ selectedText }}</div>
+          </div>
+          <div style="font-size: 0.85rem; color: #6b6b66">{{ hint }}</div>
+          <div style="display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap">
+            <button type="button" class="primary" onClick="{{ log }}" disabled="{{ cannotLog }}">Log feeling</button>
+            <sc-if value="{{ isDupe }}" hint-placeholder-val="{{ false }}">
+              <span style="font-size: 0.85rem; color: #6b6b66">Already logged today</span>
+            </sc-if>
+          </div>
+          <div style="border-top: 1px solid #e2e1dc; padding-top: 0.8rem">
+            <div style="font-size: 0.8rem; color: #6b6b66; margin-bottom: 0.4rem">Today</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem">
+              <sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+                <span style="{{ c.style }}">
+                  <span>{{ c.label }}</span>
+                  <button type="button" aria-label="{{ c.removeLabel }}" onClick="{{ c.remove }}" style="border: none; background: none; padding: 0 0.1rem; color: #4a4a46; line-height: 1">×</button>
+                </span>
+              </sc-for>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":900}}'>
+var RAW = {
+  Happy: ['#E5846C', { Playful: ['Aroused', 'Cheeky'], Content: ['Free', 'Joyful'], Interested: ['Curious', 'Inquisitive'], Proud: ['Successful', 'Confident'], Accepted: ['Respected', 'Valued'], Powerful: ['Courageous', 'Creative'], Peaceful: ['Loving', 'Thankful'], Trusting: ['Sensitive', 'Intimate'], Optimistic: ['Hopeful', 'Inspired'] }],
+  Sad: ['#CE7A88', { Lonely: ['Isolated', 'Abandoned'], Vulnerable: ['Victimised', 'Fragile'], Despair: ['Grief', 'Powerless'], Guilty: ['Ashamed', 'Remorseful'], Depressed: ['Empty', 'Inferior'], Hurt: ['Disappointed', 'Embarrassed'] }],
+  Disgusted: ['#A97CB6', { Disapproving: ['Judgmental', 'Embarrassed'], Disappointed: ['Appalled', 'Revolted'], Awful: ['Nauseated', 'Detestable'], Repelled: ['Horrified', 'Hesitant'] }],
+  Angry: ['#7473B2', { 'Let down': ['Betrayed', 'Resentful'], Humiliated: ['Disrespected', 'Ridiculed'], Bitter: ['Indignant', 'Violated'], Mad: ['Furious', 'Jealous'], Aggressive: ['Provoked', 'Hostile'], Frustrated: ['Infuriated', 'Annoyed'], Distant: ['Withdrawn', 'Numb'], Critical: ['Sceptical', 'Dismissive'] }],
+  Fearful: ['#19A3BE', { Scared: ['Helpless', 'Frightened'], Anxious: ['Overwhelmed', 'Worried'], Insecure: ['Inadequate', 'Inferior'], Weak: ['Worthless', 'Insignificant'], Rejected: ['Excluded', 'Persecuted'], Threatened: ['Nervous', 'Exposed'] }],
+  Bad: ['#2BB89A', { Bored: ['Indifferent', 'Apathetic'], Busy: ['Pressured', 'Rushed'], Stressed: ['Overwhelmed', 'Out of control'], Tired: ['Sleepy', 'Unfocused'] }],
+  Surprised: ['#E8A64C', { Startled: ['Shocked', 'Dismayed'], Confused: ['Disillusioned', 'Perplexed'], Amazed: ['Astonished', 'Awe'], Excited: ['Eager', 'Energetic'] }]
+};
+var ROOT = { name: null, kids: Object.keys(RAW).map(function (name) {
+  var mids = RAW[name][1];
+  return { name: name, color: RAW[name][0], kids: Object.keys(mids).map(function (m) {
+    return { name: m, kids: mids[m].map(function (l) { return { name: l, kids: [] }; }) };
+  }) };
+}) };
+var C = 300, R0 = 78, R1 = 292;
+function colorOf(core) { return RAW[core][0]; }
+function mix(c, p) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, white)'; }
+function leaves(n) { return n.kids.length ? n.kids.reduce(function (s, k) { return s + leaves(k); }, 0) : 1; }
+function height(n) { return n.kids.length ? 1 + Math.max.apply(null, n.kids.map(height)) : 0; }
+function nodeAt(path) { var n = ROOT; path.forEach(function (p) { n = n.kids.filter(function (k) { return k.name === p; })[0]; }); return n; }
+function pol(r, a) { return (C + r * Math.sin(a)).toFixed(2) + ' ' + (C - r * Math.cos(a)).toFixed(2); }
+function sector(a0, a1, ri, ro) {
+  if (a1 - a0 >= Math.PI * 2 - 1e-6) a1 = a0 + Math.PI * 2 - 1e-4;
+  var big = a1 - a0 > Math.PI ? 1 : 0;
+  return 'M' + pol(ro, a0) + ' A' + ro + ' ' + ro + ' 0 ' + big + ' 1 ' + pol(ro, a1) +
+    ' L' + pol(ri, a1) + ' A' + ri + ' ' + ri + ' 0 ' + big + ' 0 ' + pol(ri, a0) + ' Z';
+}
+function isPrefix(a, b) { return a.length <= b.length && a.every(function (x, i) { return x === b[i]; }); }
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { path: [], feelings: [['Fearful', 'Anxious', 'Worried'], ['Bad', 'Tired']] };
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var sel = nodeAt(s.path);
+    var selIsLeaf = s.path.length > 0 && sel.kids.length === 0;
+    var focusPath = selIsLeaf ? s.path.slice(0, -1) : s.path;
+    var focus = nodeAt(focusPath);
+    var depth = height(focus);
+    var ringW = (R1 - R0) / depth;
+    var wedges = [], labels = [];
+
+    function walk(node, a0, a1, d, abs) {
+      var total = leaves(node), a = a0;
+      node.kids.forEach(function (k) {
+        var span = (a1 - a0) * leaves(k) / total;
+        var p = abs.concat([k.name]);
+        var core = colorOf(p[0]);
+        var lvl = p.length;
+        var fill = lvl === 1 ? core : lvl === 2 ? mix(core, 58) : mix(core, 34);
+        var ri = R0 + d * ringW, ro = ri + ringW;
+        var dim = selIsLeaf && !isPrefix(p, s.path);
+        var chosen = p.join('|') === s.path.join('|');
+        wedges.push({
+          d: sector(a, a + span, ri, ro),
+          style: 'pointer-events: visiblePainted; cursor: pointer; fill: ' + fill + '; stroke: ' + (chosen ? '#1d1d1b' : '#ffffff') + '; stroke-width: ' + (chosen ? 2.5 : 1.5) + '; opacity: ' + (dim ? 0.35 : 1),
+          pick: function () { self.setState({ path: p }); }
+        });
+        var rm = (ri + ro) / 2, mid = (a + span / 2) * 180 / Math.PI;
+        if (span * rm >= 13) {
+          var flip = mid > 180 ? ' rotate(180deg)' : '';
+          var size = lvl === 1 && depth === 3 ? 15 : (ringW > 100 ? 15 : (span * rm > 30 ? 13 : 11.5));
+          labels.push({
+            text: k.name,
+            style: 'position: absolute; left: ' + C + 'px; top: ' + C + 'px; width: 0; height: 0; pointer-events: none; transform-origin: 0 0; transform: rotate(' + (mid - 90).toFixed(2) + 'deg) translateX(' + rm.toFixed(1) + 'px)' + flip + '; opacity: ' + (dim ? 0.4 : 1),
+            inner: 'position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-size: ' + size + 'px; font-weight: ' + (lvl === 1 || chosen ? 650 : 500) + '; color: #1d1d1b'
+          });
+        }
+        if (k.kids.length && d + 1 < depth) walk(k, a, a + span, d + 1, p);
+        a += span;
+      });
+    }
+    walk(focus, 0, Math.PI * 2, 0, focusPath);
+
+    var key = s.path.join(' › ');
+    var isDupe = s.path.length > 0 && s.feelings.some(function (f) { return f.join(' › ') === key; });
+    var coreC = s.path.length ? colorOf(s.path[0]) : null;
+    var hint = !s.path.length ? 'Start anywhere: a core feeling, or a specific word on the outer ring.'
+      : selIsLeaf ? 'That’s the most specific it gets.'
+      : 'Narrow it down on the rings, or log it as it is.';
+
+    return {
+      wedges: wedges, labels: labels,
+      zoomed: focusPath.length > 0,
+      centerText: focusPath.length ? focusPath[focusPath.length - 1] : 'How are you feeling?',
+      centerSize: focusPath.length ? '1.05rem' : '0.82rem',
+      centerAria: focusPath.length ? 'Zoom out' : 'How are you feeling?',
+      centerStyle: 'position: absolute; left: ' + (C - R0 + 4) + 'px; top: ' + (C - R0 + 4) + 'px; width: ' + (2 * R0 - 8) + 'px; height: ' + (2 * R0 - 8) + 'px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0.4rem; text-align: center; border: none; background: ' + (coreC ? mix(coreC, 22) : '#f6f6f3') + '; cursor: ' + (focusPath.length ? 'pointer' : 'default'),
+      up: function () { if (focusPath.length) self.setState({ path: focusPath.slice(0, -1) }); },
+      selectedText: s.path.length ? key : '—',
+      hint: hint,
+      isDupe: isDupe,
+      cannotLog: !s.path.length || isDupe,
+      log: function () { if (s.path.length && !isDupe) self.setState({ feelings: s.feelings.concat([s.path]), path: [] }); },
+      chips: s.feelings.map(function (f, i) {
+        var c = colorOf(f[0]);
+        return { label: f.join(' › '), removeLabel: 'Remove ' + f.join(' › '),
+          style: 'display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.35rem 0.2rem 0.65rem; border-radius: 999px; font-size: 0.88rem; background: ' + mix(c, 30),
+          remove: function () { self.setState({ feelings: s.feelings.filter(function (_, j) { return j !== i; }) }); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

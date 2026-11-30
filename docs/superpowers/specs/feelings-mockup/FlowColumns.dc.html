@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Option B: flowing columns</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f6f6f3;color:#1d1d1b;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:#2f5bd3}a:hover{color:#1f3f99}
+button{font:inherit;color:inherit;cursor:pointer}
+button:disabled{opacity:0.4;cursor:default}
+.primary{background:#2f5bd3;border:1px solid #2f5bd3;color:#fff;border-radius:6px;padding:0.3rem 0.8rem}
+.row{transition:background .2s ease, color .2s ease}
+.row:hover{background:rgba(0,0,0,0.04)}
+.col{transition:background .25s ease}
+</style>
+</helmet>
+<div style="min-height: 900px">
+  <main style="width: 100%; max-width: 1040px; margin: 0 auto; padding: 1.5rem 16px 3rem; box-sizing: border-box">
+    <section style="background: #ffffff; border: 1px solid #e2e1dc; border-left: 4px solid #1baf7a; border-radius: 10px; padding: 1rem 1.2rem">
+      <h2 style="margin: 0 0 0.2rem; font-size: 1.05rem">Feelings</h2>
+      <div style="font-size: 0.85rem; color: #6b6b66; margin-bottom: 1rem">Each choice opens the next column, coloured like the wheel. Stop wherever it feels right.</div>
+
+      <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.5rem; align-items: start; min-height: 470px">
+        <sc-for list="{{ cols }}" as="col" hint-placeholder-count="3">
+          <div style="display: flex; flex-direction: column; gap: 0.4rem; min-width: 0">
+            <div style="font-size: 0.75rem; letter-spacing: 0.04em; text-transform: uppercase; color: #6b6b66; padding-left: 0.6rem">{{ col.title }}</div>
+            <div class="col" style="{{ col.style }}">
+              <sc-for list="{{ col.items }}" as="it" hint-placeholder-count="6">
+                <button type="button" class="row" onClick="{{ it.pick }}" style="{{ it.style }}">
+                  <span style="{{ it.dot }}"></span>
+                  <span style="flex: 1">{{ it.name }}</span>
+                  <sc-if value="{{ it.more }}" hint-placeholder-val="{{ true }}"><span style="color: #6b6b66; font-size: 0.85rem">›</span></sc-if>
+                </button>
+              </sc-for>
+              <sc-if value="{{ col.empty }}" hint-placeholder-val="{{ false }}">
+                <div style="color: #9a9993; font-size: 0.85rem; padding: 0.6rem">{{ col.emptyText }}</div>
+              </sc-if>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="display: flex; flex-wrap: wrap; gap: 0.8rem 1.2rem; align-items: center; border-top: 1px solid #e2e1dc; margin-top: 1rem; padding-top: 0.9rem">
+        <div style="font-weight: 600; min-width: 14rem">{{ selectedText }}</div>
+        <button type="button" class="primary" onClick="{{ log }}" disabled="{{ cannotLog }}">Log feeling</button>
+        <sc-if value="{{ isDupe }}" hint-placeholder-val="{{ false }}">
+          <span style="font-size: 0.85rem; color: #6b6b66">Already logged today</span>
+        </sc-if>
+        <div style="display: flex; flex-wrap: wrap; gap: 0.4rem; margin-left: auto">
+          <sc-for list="{{ chips }}" as="c" hint-placeholder-count="2">
+            <span style="{{ c.style }}">
+              <span>{{ c.label }}</span>
+              <button type="button" aria-label="{{ c.removeLabel }}" onClick="{{ c.remove }}" style="border: none; background: none; padding: 0 0.1rem; color: #4a4a46; line-height: 1">×</button>
+            </span>
+          </sc-for>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":900}}'>
+var RAW = {
+  Happy: ['#E5846C', { Playful: ['Aroused', 'Cheeky'], Content: ['Free', 'Joyful'], Interested: ['Curious', 'Inquisitive'], Proud: ['Successful', 'Confident'], Accepted: ['Respected', 'Valued'], Powerful: ['Courageous', 'Creative'], Peaceful: ['Loving', 'Thankful'], Trusting: ['Sensitive', 'Intimate'], Optimistic: ['Hopeful', 'Inspired'] }],
+  Sad: ['#CE7A88', { Lonely: ['Isolated', 'Abandoned'], Vulnerable: ['Victimised', 'Fragile'], Despair: ['Grief', 'Powerless'], Guilty: ['Ashamed', 'Remorseful'], Depressed: ['Empty', 'Inferior'], Hurt: ['Disappointed', 'Embarrassed'] }],
+  Disgusted: ['#A97CB6', { Disapproving: ['Judgmental', 'Embarrassed'], Disappointed: ['Appalled', 'Revolted'], Awful: ['Nauseated', 'Detestable'], Repelled: ['Horrified', 'Hesitant'] }],
+  Angry: ['#7473B2', { 'Let down': ['Betrayed', 'Resentful'], Humiliated: ['Disrespected', 'Ridiculed'], Bitter: ['Indignant', 'Violated'], Mad: ['Furious', 'Jealous'], Aggressive: ['Provoked', 'Hostile'], Frustrated: ['Infuriated', 'Annoyed'], Distant: ['Withdrawn', 'Numb'], Critical: ['Sceptical', 'Dismissive'] }],
+  Fearful: ['#19A3BE', { Scared: ['Helpless', 'Frightened'], Anxious: ['Overwhelmed', 'Worried'], Insecure: ['Inadequate', 'Inferior'], Weak: ['Worthless', 'Insignificant'], Rejected: ['Excluded', 'Persecuted'], Threatened: ['Nervous', 'Exposed'] }],
+  Bad: ['#2BB89A', { Bored: ['Indifferent', 'Apathetic'], Busy: ['Pressured', 'Rushed'], Stressed: ['Overwhelmed', 'Out of control'], Tired: ['Sleepy', 'Unfocused'] }],
+  Surprised: ['#E8A64C', { Startled: ['Shocked', 'Dismayed'], Confused: ['Disillusioned', 'Perplexed'], Amazed: ['Astonished', 'Awe'], Excited: ['Eager', 'Energetic'] }]
+};
+function mix(c, p) { return 'color-mix(in srgb, ' + c + ' ' + p + '%, white)'; }
+// Each column's background deepens one step; a selected row takes the NEXT column's colour, so it reads as flowing into it.
+var SHADE = [0, 16, 30];
+var TITLES = ['Core feeling', 'More specific', 'Most specific'];
+
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { path: ['Fearful', 'Anxious'], feelings: [['Bad', 'Tired']] };
+  }
+  renderVals() {
+    var self = this, s = this.state;
+    var core = s.path.length ? RAW[s.path[0]][0] : null;
+    var lists = [
+      Object.keys(RAW).map(function (n) { return { name: n, color: RAW[n][0], more: true }; }),
+      s.path.length ? Object.keys(RAW[s.path[0]][1]).map(function (n) { return { name: n, more: true }; }) : [],
+      s.path.length > 1 ? RAW[s.path[0]][1][s.path[1]].map(function (n) { return { name: n, more: false }; }) : []
+    ];
+    var cols = lists.map(function (items, ci) {
+      var chosenHere = s.path[ci];
+      return {
+        title: TITLES[ci],
+        empty: items.length === 0,
+        emptyText: ci === 1 ? 'Pick a core feeling' : 'Pick a feeling to narrow down',
+        style: 'display: flex; flex-direction: column; gap: 2px; padding: 0.45rem; border-radius: 12px; min-height: 2.5rem; background: ' + (ci > 0 && items.length && core ? mix(core, SHADE[ci]) : (ci === 0 ? 'transparent' : '#f6f6f3')),
+        items: items.map(function (it) {
+          var c = core || it.color;
+          var dotC = ci === 0 ? it.color : c;
+          var chosen = chosenHere === it.name;
+          var faded = chosenHere && !chosen;
+          var isLast = ci === 2 || !it.more;
+          var bg = chosen ? (isLast ? mix(c, 50) : mix(c, SHADE[ci + 1])) : 'transparent';
+          return {
+            name: it.name, more: it.more,
+            dot: 'width: ' + (chosen ? 11 : 8) + 'px; height: ' + (chosen ? 11 : 8) + 'px; border-radius: 50%; flex: none; background: ' + dotC + '; transition: all .2s ease',
+            style: 'display: flex; align-items: center; gap: 0.6rem; width: auto; text-align: left; border: none; padding: 0.5rem 0.7rem; font-size: 0.95rem; ' +
+              'border-radius: ' + (chosen && !isLast ? '9px 0 0 9px' : '9px') + '; ' +
+              'margin-right: ' + (chosen && !isLast ? '-1.95rem' : '0') + '; ' +
+              'background: ' + bg + '; font-weight: ' + (chosen ? 650 : 450) + '; color: ' + (faded ? '#8a8984' : '#1d1d1b'),
+            pick: function () {
+              var next = s.path.slice(0, ci).concat([it.name]);
+              if (chosen) next = s.path.slice(0, ci); // clicking the chosen one again steps back
+              self.setState({ path: next });
+            }
+          };
+        })
+      };
+    });
+    var key = s.path.join(' › ');
+    var isDupe = s.path.length > 0 && s.feelings.some(function (f) { return f.join(' › ') === key; });
+    return {
+      cols: cols,
+      selectedText: s.path.length ? key : 'Nothing picked yet',
+      isDupe: isDupe,
+      cannotLog: !s.path.length || isDupe,
+      log: function () { if (s.path.length && !isDupe) self.setState({ feelings: s.feelings.concat([s.path]), path: [] }); },
+      chips: s.feelings.map(function (f, i) {
+        var c = RAW[f[0]][0];
+        return { label: f.join(' › '), removeLabel: 'Remove ' + f.join(' › '),
+          style: 'display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.35rem 0.2rem 0.65rem; border-radius: 999px; font-size: 0.88rem; background: ' + mix(c, 30),
+          remove: function () { self.setState({ feelings: s.feelings.filter(function (_, j) { return j !== i; }) }); } };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

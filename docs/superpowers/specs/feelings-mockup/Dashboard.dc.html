@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dashboard: Mood area</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#f6f6f3;color:#1d1d1b;font:15px/1.45 system-ui,-apple-system,'Segoe UI',sans-serif}
+a{color:#2f5bd3}a:hover{color:#1f3f99}
+button{font:inherit;color:inherit;background:#fff;border:1px solid #e2e1dc;border-radius:6px;padding:0.3rem 0.7rem;cursor:pointer}
+.on{background:#2f5bd3;border-color:#2f5bd3;color:#fff}
+</style>
+</helmet>
+<div style="min-height: 900px; display: flex; flex-direction: column">
+  <nav style="display: flex; gap: 1.2rem; align-items: center; padding: 0.8rem 1.5rem; background: #ffffff; border-bottom: 1px solid #e2e1dc; flex-wrap: wrap">
+    <span style="font-weight: 650; margin-right: auto">Life Tracker</span>
+    <a href="Main.dc.html" style="color: #6b6b66; text-decoration: none">Today</a>
+    <a href="#" style="color: #1d1d1b; font-weight: 600; text-decoration: none">Dashboard</a>
+    <a href="#" style="color: #6b6b66; text-decoration: none">Books</a>
+    <a href="#" style="color: #6b6b66; text-decoration: none">Manage</a>
+  </nav>
+  <main style="width: 100%; max-width: 1040px; margin: 0 auto; padding: 1.5rem 16px 4rem; box-sizing: border-box">
+    <div style="display: flex; gap: 0.4rem; flex-wrap: wrap; margin-bottom: 1rem">
+      <button type="button">30 days</button>
+      <button type="button" class="on">3 months</button>
+      <button type="button">Year</button>
+      <button type="button">All</button>
+    </div>
+
+    <section style="background: #ffffff; border: 1px solid #e2e1dc; border-left: 4px solid #1baf7a; border-radius: 10px; padding: 1rem 1.2rem; display: flex; flex-direction: column; gap: 1.4rem">
+      <div style="display: flex; align-items: baseline; gap: 0.8rem">
+        <h2 style="margin: 0; font-size: 1.05rem">Mood</h2>
+        <span style="font-size: 0.8rem; color: #6b6b66">Sample data</span>
+      </div>
+
+      <div>
+        <div style="font-size: 0.9rem; font-weight: 600; margin-bottom: 0.4rem">Mood</div>
+        <div style="display: flex; gap: 0.5rem">
+          <div style="display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; color: #6b6b66; height: 110px; text-align: right; width: 1rem">
+            <span>5</span><span>3</span><span>1</span>
+          </div>
+          <div style="flex: 1; height: 110px; border-left: 1px solid #c3c2b7; border-bottom: 1px solid #c3c2b7; position: relative">
+            <svg viewBox="0 0 1000 100" preserveAspectRatio="none" style="width: 100%; height: 100%; display: block" role="img" aria-label="Daily mood rating, dipping in mid October">
+              <line x1="0" y1="50" x2="1000" y2="50" stroke="#e1e0d9" stroke-width="1" vector-effect="non-scaling-stroke"></line>
+              <polyline points="{{ trend }}" fill="none" stroke="#1baf7a" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"></polyline>
+            </svg>
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid #e2e1dc; padding-top: 1rem">
+        <h3 style="margin: 0 0 0.9rem; font-size: 0.95rem">Feelings</h3>
+        <div style="display: flex; flex-wrap: wrap; gap: 2rem">
+
+          <div style="flex: 3 1 420px; min-width: 0">
+            <div style="font-size: 0.9rem; font-weight: 600">Main feelings</div>
+            <div style="font-size: 0.8rem; color: #6b6b66; margin-bottom: 0.6rem">Times picked per week, by core feeling</div>
+            <div style="display: flex; gap: 0.5rem">
+              <div style="display: flex; flex-direction: column; justify-content: space-between; font-size: 0.75rem; color: #6b6b66; height: 200px; text-align: right; width: 1.2rem">
+                <span>20</span><span>10</span><span>0</span>
+              </div>
+              <div style="flex: 1; min-width: 0">
+                <div style="height: 200px; display: flex; align-items: flex-end; gap: 6px; border-bottom: 1px solid #c3c2b7; border-left: 1px solid #c3c2b7; padding: 0 4px; background: linear-gradient(#e1e0d9, #e1e0d9) 0 50% / 100% 1px no-repeat">
+                  <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="10">
+                    <div style="flex: 1; display: flex; flex-direction: column-reverse; gap: 1px" title="{{ w.title }}">
+                      <sc-for list="{{ w.segs }}" as="g" hint-placeholder-count="4">
+                        <div style="{{ g.style }}"></div>
+                      </sc-for>
+                    </div>
+                  </sc-for>
+                </div>
+                <div style="display: flex; gap: 6px; padding: 0.3rem 4px 0">
+                  <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="10">
+                    <span style="flex: 1; text-align: center; font-size: 0.7rem; color: #6b6b66; white-space: nowrap">{{ w.label }}</span>
+                  </sc-for>
+                </div>
+              </div>
+            </div>
+            <div style="display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin-top: 0.7rem; font-size: 0.82rem">
+              <sc-for list="{{ legend }}" as="l" hint-placeholder-count="7">
+                <span style="display: inline-flex; align-items: center; gap: 0.35rem"><span style="{{ l.dot }}"></span>{{ l.name }} <span style="color: #6b6b66">{{ l.total }}</span></span>
+              </sc-for>
+            </div>
+          </div>
+
+          <div style="flex: 2 1 300px; min-width: 0">
+            <div style="font-size: 0.9rem; font-weight: 600">On low-mood days</div>
+            <div style="font-size: 0.8rem; color: #6b6b66; margin-bottom: 0.8rem">Feelings logged on the 11 days rated 1–2</div>
+            <ol style="list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.6rem">
+              <sc-for list="{{ low }}" as="r" hint-placeholder-count="6">
+                <li style="display: flex; flex-direction: column; gap: 0.2rem">
+                  <div style="display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.88rem">
+                    <span>{{ r.label }}</span>
+                    <span style="font-variant-numeric: tabular-nums; color: #6b6b66">{{ r.n }}×</span>
+                  </div>
+                  <div style="height: 6px; background: #ebeae5; border-radius: 3px; overflow: hidden">
+                    <div style="{{ r.bar }}"></div>
+                  </div>
+                </li>
+              </sc-for>
+            </ol>
+            <div style="font-size: 0.8rem; color: #6b6b66; margin-top: 0.9rem">Shown at the depth you logged them.</div>
+          </div>
+
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1100,"height":900}}'>
+var CORES = [
+  ['Happy', '#E5846C'], ['Surprised', '#E8A64C'], ['Bad', '#2BB89A'], ['Fearful', '#19A3BE'],
+  ['Angry', '#7473B2'], ['Disgusted', '#A97CB6'], ['Sad', '#CE7A88']
+];
+var COLOR = {}; CORES.forEach(function (c) { COLOR[c[0]] = c[1]; });
+var WEEKS = [
+  ['21 Sep', [5, 1, 2, 1, 0, 0, 1]], ['28 Sep', [4, 1, 3, 2, 1, 0, 1]], ['5 Oct', [3, 0, 4, 3, 1, 0, 2]],
+  ['12 Oct', [2, 1, 5, 4, 2, 1, 2]], ['19 Oct', [2, 0, 4, 5, 1, 0, 3]], ['26 Oct', [3, 1, 3, 3, 1, 0, 2]],
+  ['2 Nov', [4, 2, 2, 2, 0, 0, 1]], ['9 Nov', [5, 1, 2, 1, 1, 0, 1]], ['16 Nov', [6, 2, 1, 1, 0, 0, 0]],
+  ['23 Nov', [5, 1, 2, 1, 0, 1, 1]]
+];
+var LOW = [
+  ['Fearful', 'Fearful › Anxious › Worried', 6], ['Bad', 'Bad › Tired', 4], ['Fearful', 'Fearful › Insecure', 3],
+  ['Sad', 'Sad › Lonely', 2], ['Bad', 'Bad › Stressed › Overwhelmed', 2], ['Angry', 'Angry › Frustrated', 1]
+];
+var MOOD = [4,4,3,4,5,4,4,3,4,4,3,3,4,3,2,3,3,2,2,3,2,1,2,3,2,2,3,3,2,3,3,4,3,4,4,3,4,4,5,4,4,3,4,5,4,4,5,4,4];
+var PX = 10;
+
+class Component extends DCLogic {
+  renderVals() {
+    var totals = CORES.map(function () { return 0; });
+    var weeks = WEEKS.map(function (w) {
+      var segs = [];
+      w[1].forEach(function (n, i) {
+        totals[i] += n;
+        if (n > 0) segs.push({ style: 'height: ' + (n * PX - 1) + 'px; background: ' + CORES[i][1] + '; border-radius: 2px' });
+      });
+      return { label: w[0], segs: segs, title: 'Week of ' + w[0] + ': ' + w[1].map(function (n, i) { return CORES[i][0] + ' ' + n; }).filter(function (_, i) { return w[1][i] > 0; }).join(', ') };
+    });
+    var max = LOW[0][2];
+    var trend = MOOD.map(function (v, i) { return (i * 1000 / (MOOD.length - 1)).toFixed(1) + ',' + (100 - (v - 1) * 25); }).join(' ');
+    return {
+      weeks: weeks,
+      trend: trend,
+      legend: CORES.map(function (c, i) {
+        return { name: c[0], total: totals[i], dot: 'width: 10px; height: 10px; border-radius: 2px; background: ' + c[1] };
+      }),
+      low: LOW.map(function (r) {
+        return { label: r[1], n: r[2], bar: 'height: 100%; border-radius: 3px; width: ' + Math.round(r[2] / max * 100) + '%; background: ' + COLOR[r[0]] };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>
