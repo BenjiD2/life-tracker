@@ -29,6 +29,8 @@ export interface GoalProgress {
   expected: number | null;
 }
 
+/** A logged feeling as the API returns it: `path` is the wheel levels, outermost last. */
+export type FeelingLog = { id: number; date: DateStr; path: string[] };
 export type BookWithPage = Book & { currentPage: number };
 export type GoalWithProgress = Goal & { items: GoalItem[]; progress: GoalProgress };
 

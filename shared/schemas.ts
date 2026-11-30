@@ -39,6 +39,7 @@ export const entryInput = z.object({
   note: z.string().nullish(),
 });
 export const entryKey = z.object({ trackerId: z.coerce.number().int().positive(), date: dateStr });
+export const feelingInput = z.object({ date: dateStr, path: z.array(z.string()).min(1).max(3) });
 export const dateQuery = z.object({ date: dateStr });
 export const rangeQuery = z
   .object({ from: dateStr, to: dateStr })
@@ -50,6 +51,7 @@ export type TrackerInput = z.infer<typeof trackerInput>;
 export type TrackerPatch = z.infer<typeof trackerPatch>;
 export type TrackerOrder = z.infer<typeof trackerOrder>;
 export type EntryInput = z.infer<typeof entryInput>;
+export type FeelingInput = z.infer<typeof feelingInput>;
 
 const pages = z.number().int().positive('must be at least 1');
 const optionalText = z.string().trim().min(1).nullish();

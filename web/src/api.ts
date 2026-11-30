@@ -1,7 +1,7 @@
 import { hc, type ClientResponse } from 'hono/client';
 import type { createApp } from '../../server/app';
 import type {
-  AreaInput, AreaPatch, BookInput, BookPatch, EntryInput, GoalInput, GoalItemInput, GoalItemPatch, GoalPatch,
+  AreaInput, AreaPatch, BookInput, BookPatch, EntryInput, FeelingInput, GoalInput, GoalItemInput, GoalItemPatch, GoalPatch,
   ReadingLogInput, TrackerInput, TrackerPatch,
 } from '../../shared/schemas';
 import type { DateStr } from '../../shared/types';
@@ -36,6 +36,10 @@ export const reorderTrackers = (ids: number[]) => body(api.trackers.order.$put({
 export const getEntries = (date: DateStr) => body(api.entries.$get({ query: { date } }));
 export const putEntry = (json: EntryInput) => body(api.entries.$put({ json }));
 export const deleteEntry = (trackerId: number, date: DateStr) => body(api.entries.$delete({ query: { trackerId: String(trackerId), date } }));
+
+export const getFeelings = (date: DateStr) => body(api.feelings.$get({ query: { date } }));
+export const logFeeling = (json: FeelingInput) => body(api.feelings.$post({ json }));
+export const deleteFeeling = (id: number) => body(api.feelings[':id'].$delete({ param: param(id) }));
 
 export const getBooks = () => body(api.books.$get());
 export const createBook = (json: BookInput) => body(api.books.$post({ json }));

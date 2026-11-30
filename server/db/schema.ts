@@ -82,3 +82,14 @@ export const goalItems = sqliteTable('goal_items', {
   label: text('label').notNull(),
   doneAt: text('done_at'),
 });
+
+/** One logged feeling: `path` is the wheel levels joined with '/' (see shared/feelings.ts). */
+export const feelings = sqliteTable(
+  'feelings',
+  {
+    id: integer('id').primaryKey({ autoIncrement: true }),
+    date: text('date').notNull(),
+    path: text('path').notNull(),
+  },
+  (t) => [uniqueIndex('feelings_date_path').on(t.date, t.path)],
+);
