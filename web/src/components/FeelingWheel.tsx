@@ -6,9 +6,9 @@ const C = 300;
 const R0 = 78;
 const R1 = 292;
 const MIN_LABEL_ARC = 13;
-const LABEL_PAD = 6; // px kept clear at each end of a radial label
+const LABEL_PAD = 3; // px kept clear at each end of a radial label
 const CHAR_EM = 0.58; // rough average glyph width in em, for sizing labels
-const MIN_FONT = 8.5;
+const MIN_FONT = 7; // floor: a long word shrinks to this but is never dropped
 
 const sameLeading = (a: string[], b: string[]) => a.length <= b.length && a.every((x, i) => x === b[i]);
 const samePath = (a: string[], b: string[]) => a.length === b.length && sameLeading(a, b);
@@ -52,10 +52,10 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
     const arc = span * rm;
     const size = w.level === 1 && rings === 3 ? 15 : ringW > 100 ? 15 : arc > 30 ? 13 : 11.5;
     const name = w.path[w.path.length - 1];
-    // Labels run radially, so the text must fit the ring's width: shrink to fit, hide below a readable size.
+    // Labels run radially, so the text must fit the ring's width: shrink to fit (never hide for size).
     const fit = (ringW - 2 * LABEL_PAD) / (name.length * CHAR_EM);
-    const fontSize = Math.min(size, fit);
-    const showLabel = arc >= MIN_LABEL_ARC && fontSize >= MIN_FONT;
+    const fontSize = Math.max(MIN_FONT, Math.min(size, fit));
+    const showLabel = arc >= MIN_LABEL_ARC;
     return (
       <g key={w.path.join('/')} className={`wheel-wedge${dim ? ' dim' : ''}${chosen ? ' chosen' : ''}`}>
         <path
