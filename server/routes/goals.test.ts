@@ -41,6 +41,14 @@ describe('consistency goals', () => {
     expect(g.body.progress.current).toBe(2);
   });
 
+  it('a Mood-area goal counts a day with only a feeling logged', async () => {
+    const { req } = setup('2026-10-15');
+    const mood = (await req('GET', '/api/areas')).body.find((a: { name: string }) => a.name === 'Mood').id;
+    await req('POST', '/api/feelings', { date: '2026-10-05', path: ['Sad'] });
+    const g = await req('POST', '/api/goals', { type: 'consistency', title: 'feel', areaId: mood, period: 'month', targetDays: 5 });
+    expect(g.body.progress.current).toBe(1);
+  });
+
   it('targetDays 0 → 400', async () => {
     const { req, areaId } = await fitness();
     const r = await req('POST', '/api/goals', { type: 'consistency', title: 'x', areaId, period: 'week', targetDays: 0 });

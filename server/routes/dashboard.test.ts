@@ -110,3 +110,37 @@ describe('GET /api/dashboard checkDays', () => {
     expect(d.checkDays).toEqual([{ trackerId: t.id, days: 2 }]);
   });
 });
+
+describe('GET /api/dashboard feelings', () => {
+  const feel = (req: ReturnType<typeof setup>['req'], date: string, path: string[]) => req('POST', '/api/feelings', { date, path });
+
+  it('lowMood pairs low-rated days with their feelings; feelingsPerBucket counts all in range', async () => {
+    const { req, trackerId } = setup('2026-10-15');
+    await req('PUT', '/api/entries', { trackerId: trackerId('Mood'), date: '2026-10-10', value: 2 });
+    await feel(req, '2026-10-10', ['Fearful', 'Anxious']);
+    await feel(req, '2026-10-12', ['Happy']);
+    const d = (await req('GET', '/api/dashboard?from=2026-10-01&to=2026-10-15')).body;
+    expect(d.lowMood).toEqual({ days: 1, feelings: [{ path: ['Fearful', 'Anxious'], count: 1 }] });
+    const total = d.feelingsPerBucket.reduce((n: number, b: { counts: Record<string, number> }) => n + Object.values(b.counts).reduce((a, c) => a + c, 0), 0);
+    expect(total).toBe(2);
+  });
+
+  it('a feelings-only day is active in the Mood area', async () => {
+    const { req } = setup('2026-10-15');
+    await feel(req, '2026-10-11', ['Sad']);
+    const d = (await req('GET', '/api/dashboard?from=2026-10-01&to=2026-10-15')).body;
+    expect(area(d, 'Mood')).toEqual(['2026-10-11']);
+  });
+
+  it('with the Mood area renamed, feelings add no activity and lowMood is empty', async () => {
+    const { req, trackerId } = setup('2026-10-15');
+    const moodArea = (await req('GET', '/api/areas')).body.find((a: { name: string }) => a.name === 'Mood').id;
+    await req('PUT', '/api/entries', { trackerId: trackerId('Mood'), date: '2026-10-10', value: 1 });
+    await feel(req, '2026-10-11', ['Sad']);
+    await req('PATCH', `/api/areas/${moodArea}`, { name: 'Feels' });
+    const d = (await req('GET', '/api/dashboard?from=2026-10-01&to=2026-10-15')).body;
+    for (const a of d.areas) expect(a.activeDates).not.toContain('2026-10-11');
+    expect(d.lowMood).toEqual({ days: 0, feelings: [] });
+    expect(Array.isArray(d.feelingsPerBucket)).toBe(true);
+  });
+});

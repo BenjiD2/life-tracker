@@ -1,11 +1,13 @@
 import { Hono } from 'hono';
 import { isBooksArea } from '../../shared/books-area';
+import { isMoodArea } from '../../shared/mood-area';
 import { rangeQuery } from '../../shared/schemas';
 import type { DashboardData, DateStr } from '../../shared/types';
 import type { Db } from '../db/client';
-import { areas, books, entries, readingLog, trackers } from '../db/schema';
+import { areas, books, entries, feelings, readingLog, trackers } from '../db/schema';
 import { bucketFor } from '../stats/buckets';
 import { checkDaysInRange, ratingSeries, totalsPerBucket } from '../stats/dashboard';
+import { feelingDates, feelingsPerBucket, lowMoodDates, lowMoodFeelings } from '../stats/feelings';
 import { pagesPerBucket, pagesReadByDate, readingDates } from '../stats/reading';
 import { activeDates, datesInRange } from '../stats/streaks';
 import { minutesPerBucket } from '../stats/time';
@@ -25,9 +27,18 @@ export function dashboardRoutes(db: Db, today: () => DateStr) {
     const startPages = new Map(db.select().from(books).all().map((b) => [b.id, b.startPage]));
     const readDays = readingDates(logs, startPages);
 
-    const areaRows = db.select().from(areas).all().map((area) => {
+    const feelingRows = db.select().from(feelings).all();
+    const feelDays = feelingDates(feelingRows);
+    const allAreas = db.select().from(areas).all();
+    const moodAreaIds = new Set(allAreas.filter(isMoodArea).map((a) => a.id));
+    // Rating trackers in the Mood area, archived included: their history still counts.
+    const ratingIds = new Set(allTrackers.filter((t) => t.kind === 'rating' && moodAreaIds.has(t.areaId)).map((t) => t.id));
+    const lowDates = lowMoodDates(allEntries, ratingIds, from, to);
+
+    const areaRows = allAreas.map((area) => {
       const ids = new Set(allTrackers.filter((t) => t.areaId === area.id).map((t) => t.id));
-      const active = activeDates(allEntries, ids, isBooksArea(area) ? readDays : []);
+      const also = [...(isBooksArea(area) ? readDays : []), ...(isMoodArea(area) ? feelDays : [])];
+      const active = activeDates(allEntries, ids, also);
       return { area, activeDates: datesInRange(active, from, to) };
     });
 
@@ -38,6 +49,8 @@ export function dashboardRoutes(db: Db, today: () => DateStr) {
       checkDays: checkDaysInRange(allTrackers, allEntries, from, to),
       mood: ratingSeries(allTrackers, allEntries, from, to),
       pagesRead: pagesPerBucket(pagesReadByDate(logs, startPages), from, to, bucket),
+      feelingsPerBucket: feelingsPerBucket(feelingRows, from, to, bucket),
+      lowMood: { days: lowDates.size, feelings: lowMoodFeelings(feelingRows, lowDates) },
     };
     return c.json(out);
   });

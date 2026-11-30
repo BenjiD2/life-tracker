@@ -56,4 +56,8 @@ export interface DashboardData {
   mood: { trackerId: number; date: DateStr; value: number }[];
   /** Pages read per bucket, zero-filled. */
   pagesRead: { periodStart: DateStr; pages: number }[];
+  /** Feelings logged per core per bucket, zero-filled, only days inside the range. */
+  feelingsPerBucket: { periodStart: DateStr; counts: Record<string, number> }[];
+  /** Days in the range with a Mood rating of 2 or lower, and the feelings logged on those days. */
+  lowMood: { days: number; feelings: { path: string[]; count: number }[] };
 }
