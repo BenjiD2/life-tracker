@@ -1,8 +1,8 @@
 # Feelings Wheel: Design
 
 **Date:** 2026-11-29
-**Status:** Reviewed by a builder check (nothing open); awaiting the user's approval. Once implemented, fold into
-`2026-10-31-life-tracker-design.md` (the authority) and keep this as the record of why.
+**Status:** Implemented 2026-11-29 on branch `feelings-wheel` and folded into
+`2026-10-31-life-tracker-design.md` (the authority). Keep this as the record of why.
 **Mockups:** `docs/superpowers/specs/feelings-mockup/` (README there); clickable copy at
 https://claude.ai/artifact/9fGeBzJzMLgS1C9v4iwA1L. `WheelPicker.dc.html` is the chosen picker,
 `Dashboard.dc.html` the charts.

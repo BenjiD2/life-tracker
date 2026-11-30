@@ -75,10 +75,19 @@ goals        id, title, area_id → areas, type ('consistency'|'completion'),
              source ('books'|'tracker'|'checklist'), target, deadline (nullable),
              source_tracker_id (nullable → trackers), book_topic (nullable)
 goal_items   id, goal_id → goals, label, done_at (date, nullable)
+feelings     id, date ('YYYY-MM-DD'), path (text: wheel levels joined by '/',
+             e.g. 'Fearful/Anxious/Worried')
+             UNIQUE (date, path)
 ```
 
 Fields that belong to the other goal type are null. Zod validation enforces
 that the right fields are present for each `type` and `source`.
+
+`feelings` rows are not linked to an area or tracker in the schema: the area
+named "Mood" (see Derived values) is where they count. `path` is one column
+rather than core/middle/leaf columns because SQLite treats NULLs as distinct in
+a UNIQUE index, so a shallow path could be stored twice. No word on the wheel
+contains `/`.
 
 ### Meaning of `entries.value`
 
@@ -132,7 +141,7 @@ An area can hold any mix of tracker kinds.
 |---|---|
 | Fitness | Tennis (quantity, minutes), Pickleball (quantity, minutes), Lifting (quantity, minutes) |
 | Habits | Created by the user in the Manage screen |
-| Mood | Mood (rating) |
+| Mood | Mood (rating); feelings are logged from the wheel, not a tracker |
 | Learning | Chinese study (quantity, minutes), CS study (quantity, minutes) |
 | Reading | Uses the `books` and `reading_log` tables |
 
@@ -142,7 +151,21 @@ An area can hold any mix of tracker kinds.
   trackers has an entry on that date with a non-zero value (logging `0` minutes
   is not activity). No separate "worked out" checkbox. Books aren't linked to
   an area, so the area named "Reading" (case-insensitive) also counts every
-  date with pages read > 0.
+  date with pages read > 0. Likewise feelings aren't a tracker, so the area
+  named "Mood" (case-insensitive, trimmed; `shared/mood-area.ts`) also counts
+  every date with a logged feeling. Both apply to the heatmap and to area-wide
+  consistency goals, not to goals scoped to one tracker.
+- **Low-mood day:** a date where any `rating` tracker in the Mood area, archived
+  ones included, has a value of 1 or 2.
+- **The feelings wheel** (`shared/feelings.ts`): a fixed tree in code, not
+  editable in the app: 7 core feelings (Happy, Sad, Disgusted, Angry, Fearful,
+  Bad, Surprised), each with middle words, each with specific words, in
+  clockwise wheel order. A path is 1–3 names, each an exact child of the
+  previous, and stopping at any depth is a full answer. Some specific words
+  repeat under different parents (*Overwhelmed* under Fearful › Anxious and
+  Bad › Stressed); they are distinct feelings because the path differs. Each
+  core has one colour (tuned in the file for the light and dark themes and so
+  neighbouring stacks are tellable apart); `coreColor` reads it.
 - **Pages read on a date:** `page_reached` minus the previous `page_reached`
   for the same book (for a book's first log, minus its `start_page`: the page
   already reached before tracking began, so prior progress isn't counted as
@@ -201,11 +224,34 @@ Example: *Read 20 books in 2026.*
    any book with status `reading`. A strip at the top shows current goal
    progress. Inside an area, trackers with a subject sit under a small subject
    heading: ungrouped trackers first, then subjects, in the saved order (§3).
+   The Mood card ends with a **Feelings** row for the selected date: chips
+   tinted with the core colour showing the path (*Fearful › Anxious › Worried*),
+   each with × to remove it, and **+ Add feeling**. The row is collapsed on
+   every visit and each date change (no remembered state). Adding opens a
+   zooming wheel inline under the row; **Close** dismisses it without logging.
+   The Mood card shows even when the area has no active trackers, holding just
+   the Feelings row. With no area named "Mood" there is no row (data is kept).
+   Feelings and the 1–5 rating are independent; neither requires the other.
+
+   The wheel is an SVG sunburst, 600 × 600, with a side panel (selected path,
+   hint, **Log feeling**, and an "Already logged" note that disables Log when
+   the path is already logged that day). The full wheel shows all three rings,
+   wedge angles weighted by the number of specific words. Clicking a wedge
+   selects its path: with children, the wheel zooms so that feeling sits in the
+   centre and its descendants fill the circle; a specific word zooms to its
+   parent and highlights it. The centre says "How are you feeling?" and, when
+   zoomed, zooms out one level. Log feeling logs the selection at whatever
+   depth. Labels run radially, shrink to fit their ring (floor about 7px) and
+   are hidden only when their arc is under about 13px, so every word shows on
+   the full wheel. Wedges are keyboard-focusable (Enter / Space) with the path
+   as accessible name. The wheel closes only after a successful log; a log
+   response that arrives after the selected date has changed is ignored (and a
+   stale failure isn't shown under the new date).
 2. **Dashboard.** A time-range filter above the cards: presets (last 4 weeks,
    last 12 weeks (default), last 6 months, this year, last 12 months) and a
    custom from–to range, kept in the URL. One card per area: heatmap of active
    days, goal progress bars, ring, and pace line, quantity charts (below),
-   mood trend line, pages read. Totals are per week for ranges up to ~26
+   mood trend line, pages read, feelings. Totals are per week for ranges up to ~26
    weeks, per month beyond. Heatmaps, totals, mood, and pages follow the range; goals always
    show current progress.
 
@@ -222,6 +268,10 @@ Example: *Read 20 books in 2026.*
    - One bordered section per subject, in the saved order (§3), with the same
      charts for its trackers.
 
+   The one exception is the Mood card's **Feelings** chart (below), which has
+   no running total: a cumulative count of picks says nothing useful
+   (`StackedBars` takes `runningTotal={false}`).
+
    Subject stacks and each chart's series follow the saved order ("No subject"
    stays the last stack). Colours are assigned by that order, so reordering
    changes a tracker's colour.
@@ -234,6 +284,20 @@ Example: *Read 20 books in 2026.*
    they have data in the range. Chart titles name the unit and bucket ("Minutes
    per week"). A subject section lists days logged per check tracker, and with
    nothing in the range says so instead of showing empty charts.
+
+   The Mood card ends with a **Feelings** section (after the rating trend and
+   any subject sections), following the range filter and left out when no
+   feeling was logged in the range:
+   - **Feelings per week / month:** stacked bars per bucket, one stack per core
+     feeling (wheel order, wheel colours), height = feelings logged in that
+     bucket whose path starts with that core; the legend gives each core's total
+     in the range. No running total.
+   - **Feelings on the N days rated 1–2:** the paths logged on low-mood days
+     (§3) in the range, at the depth they were logged, with counts and a bar in
+     the core colour: top 8, ties in wheel order. A shallower path is its own
+     row (*Fearful › Anxious* and *Fearful › Anxious › Worried* are separate).
+     With no low days it says "No days rated 1–2 in this range"; with low days
+     but no feelings, "No feelings logged on low days".
 3. **Books.** Books being read now (with progress bars and a page-update
    input), a finished shelf, a dropped list, adding books (optionally with the
    page already reached and the date started), editing a book's details, and
@@ -262,6 +326,8 @@ life-tracker/
 │   ├── books-area.ts        which area counts reading
 │   ├── dates.ts             date strings, week/month periods
 │   ├── enums.ts             allowed values for the database and request schemas
+│   ├── feelings.ts          the feelings wheel tree, colours, path checks and ordering
+│   ├── mood-area.ts         which area counts feelings
 │   ├── subjects.ts          subject grouping and order, moves, minutes-per-unit rule
 │   ├── types.ts             row types (from the Drizzle schema) and API types
 │   └── schemas.ts           Zod input schemas
@@ -275,7 +341,7 @@ life-tracker/
 └── web/src/
     ├── api.ts               client typed from the server's routes (Hono hc)
     ├── pages/               Today, Dashboard, Books, Manage
-    └── components/          Heatmap, ProgressRing, PaceBar, Charts, …
+    └── components/          Heatmap, ProgressRing, PaceBar, Charts, FeelingWheel, …
 ```
 
 `stats/` functions take plain arrays plus a `today` date string and return
@@ -309,6 +375,15 @@ plain values, so they can be tested without a database.
   - A book's dates run `started` ≤ `finished` ≤ today, whether set on the book
     or by a page log that marks it done. `started` is always set (the day
     the book was added, unless given).
+- **Feelings (`/api/feelings`):**
+  - `GET ?date=` returns that day's feelings in the order logged.
+  - `POST { date, path }`: `path` is 1–3 names and must be on the wheel (an
+    unknown core, a middle not under that core, a specific word not under that
+    middle, or a fourth level) or the answer is 400 "Not a feeling on the
+    wheel: …". It is idempotent like saving an entry again: a path already
+    logged that date returns the existing row with 200; a new one returns 201.
+  - `DELETE /:id` returns 204, or 404 when there is no such feeling.
+  - Dates follow the entry rules (any valid date, so past days can be logged).
 - **Blank fields:** blanking a page or a required number reverts it; it never
   saves 0.
 - **Logging the last page:** setting `page_reached = total_pages` asks the user
