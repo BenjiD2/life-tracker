@@ -6,6 +6,9 @@ const C = 300;
 const R0 = 78;
 const R1 = 292;
 const MIN_LABEL_ARC = 13;
+const LABEL_PAD = 6; // px kept clear at each end of a radial label
+const CHAR_EM = 0.58; // rough average glyph width in em, for sizing labels
+const MIN_FONT = 8.5;
 
 const sameLeading = (a: string[], b: string[]) => a.length <= b.length && a.every((x, i) => x === b[i]);
 const samePath = (a: string[], b: string[]) => a.length === b.length && sameLeading(a, b);
@@ -49,6 +52,10 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
     const arc = span * rm;
     const size = w.level === 1 && rings === 3 ? 15 : ringW > 100 ? 15 : arc > 30 ? 13 : 11.5;
     const name = w.path[w.path.length - 1];
+    // Labels run radially, so the text must fit the ring's width: shrink to fit, hide below a readable size.
+    const fit = (ringW - 2 * LABEL_PAD) / (name.length * CHAR_EM);
+    const fontSize = Math.min(size, fit);
+    const showLabel = arc >= MIN_LABEL_ARC && fontSize >= MIN_FONT;
     return (
       <g key={w.path.join('/')} className={`wheel-wedge${dim ? ' dim' : ''}${chosen ? ' chosen' : ''}`}>
         <path
@@ -61,11 +68,11 @@ export function FeelingWheel({ loggedToday, onLog, onClose }: Props) {
           onClick={() => pick(w.path)}
           onKeyDown={onKey(w.path)}
         />
-        {arc >= MIN_LABEL_ARC && (
+        {showLabel && (
           <text
             className={`wheel-label${w.level === 1 ? ' on-core' : ''}`}
             transform={`translate(${C} ${C}) rotate(${(mid - 90).toFixed(2)}) translate(${rm.toFixed(1)} 0)${mid > 180 ? ' rotate(180)' : ''}`}
-            fontSize={size}
+            fontSize={fontSize.toFixed(1)}
             fontWeight={w.level === 1 || chosen ? 650 : 500}
             textAnchor="middle"
             dominantBaseline="central"

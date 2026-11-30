@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { isBooksArea } from '../../../shared/books-area';
 import { isMoodArea } from '../../../shared/mood-area';
 import { addDays, todayLocal } from '../../../shared/dates';
@@ -21,6 +21,8 @@ export function Today() {
   const [feelings, setFeelings] = useState<FeelingLog[]>([]);
   const [books, setBooks] = useState<BookWithPage[]>([]);
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
+  const dateRef = useRef(date);
+  dateRef.current = date;
   const [loadError, setLoadError] = useState<string | null>(null);
 
   /** The goal strip and reading rows depend on every write. */
@@ -57,9 +59,18 @@ export function Today() {
       setEntries((prev) => prev.filter((e) => e.trackerId !== t.id));
     });
   const logFeeling = async (path: string[]) => {
+    const forDate = date;
     let ok = false;
     await attempt('feelings', async () => {
-      const row = await api.logFeeling({ date, path });
+      let row: FeelingLog;
+      try {
+        row = await api.logFeeling({ date: forDate, path });
+      } catch (e) {
+        if (dateRef.current === forDate) throw e; // a stale failure must not show under the new date
+        return;
+      }
+      // The date may have changed while the request was in flight: don't merge a stale row.
+      if (dateRef.current !== forDate) return;
       setFeelings((prev) => [...prev.filter((f) => f.id !== row.id), row].sort((a, b) => a.id - b.id));
       ok = true;
     });
