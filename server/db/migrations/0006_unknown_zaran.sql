@@ -1,0 +1,1 @@
+ALTER TABLE `books` ADD `printed_pages` integer;

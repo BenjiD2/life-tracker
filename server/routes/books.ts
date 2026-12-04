@@ -33,7 +33,7 @@ export function bookRoutes(db: Db, today: () => DateStr) {
       if (datesWrong) return fail(c, 400, datesWrong);
       const row = db
         .insert(books)
-        .values({ ...input, startPage: input.startPage ?? 0, topic: input.topic ?? null, status: 'reading', started })
+        .values({ ...input, startPage: input.startPage ?? 0, printedPages: input.printedPages ?? null, topic: input.topic ?? null, status: 'reading', started })
         .returning()
         .get();
       return c.json(row, 201);

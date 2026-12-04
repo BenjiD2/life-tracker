@@ -172,3 +172,49 @@ describe('PUT /api/reading-log', () => {
     expect((await req('PUT', '/api/reading-log', { bookId: 999, date: '2026-10-01', pageReached: 1 })).status).toBe(404);
   });
 });
+
+describe('printed pages (ebook paging)', () => {
+  const DASH = '/api/dashboard?from=2026-07-27&to=2026-10-15'; // last bucket starts 2026-10-12
+
+  async function withEbook() {
+    const s = setup('2026-10-15');
+    const ebook = (await s.req('POST', '/api/books', { title: 'e', author: 'a', totalPages: 900, printedPages: 300 })).body;
+    await s.req('PUT', '/api/reading-log', { bookId: ebook.id, date: '2026-10-14', pageReached: 90 });
+    const lastBucket = async () => (await s.req('GET', DASH)).body.pagesRead.at(-1).pages;
+    return { ...s, ebook, lastBucket };
+  }
+
+  it('POST defaults printedPages to null; a book with printedPages counts pages read in printed pages', async () => {
+    const { req } = setup('2026-10-15');
+    const plain = (await req('POST', '/api/books', { title: 'p', author: 'a', totalPages: 300 })).body;
+    expect(plain.printedPages).toBeNull();
+    const ebook = (await req('POST', '/api/books', { title: 'e', author: 'a', totalPages: 900, printedPages: 300 })).body;
+    expect(ebook.printedPages).toBe(300);
+    await req('PUT', '/api/reading-log', { bookId: ebook.id, date: '2026-10-14', pageReached: 90 });
+    await req('PUT', '/api/reading-log', { bookId: plain.id, date: '2026-10-14', pageReached: 10 });
+    const d = (await req('GET', DASH)).body;
+    expect(d.pagesRead.at(-1)).toEqual({ periodStart: '2026-10-12', pages: 40 }); // 90/3 + 10
+  });
+
+  it('PATCH printedPages null goes back to 1:1; a PATCH without it leaves it alone', async () => {
+    const { req, ebook, lastBucket } = await withEbook();
+    expect((await req('PATCH', `/api/books/${ebook.id}`, { title: 'x' })).body.printedPages).toBe(300);
+    expect(await lastBucket()).toBe(30);
+    expect((await req('PATCH', `/api/books/${ebook.id}`, { printedPages: null })).body.printedPages).toBeNull();
+    expect(await lastBucket()).toBe(90);
+  });
+
+  it('editing totalPages rescales pages read', async () => {
+    const { req, ebook, lastBucket } = await withEbook();
+    expect(await lastBucket()).toBe(30);
+    await req('PATCH', `/api/books/${ebook.id}`, { totalPages: 600 });
+    expect(await lastBucket()).toBe(45); // 90 × 300/600
+  });
+
+  it('printedPages 0 or a fraction → 400 (POST and PATCH)', async () => {
+    const { req, ebook } = await withEbook();
+    expect((await req('POST', '/api/books', { title: 'e', author: 'a', totalPages: 9, printedPages: 0 })).status).toBe(400);
+    expect((await req('POST', '/api/books', { title: 'e', author: 'a', totalPages: 9, printedPages: 1.5 })).status).toBe(400);
+    expect((await req('PATCH', `/api/books/${ebook.id}`, { printedPages: 0 })).status).toBe(400);
+  });
+});

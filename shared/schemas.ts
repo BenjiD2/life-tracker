@@ -59,12 +59,16 @@ const optionalText = z.string().trim().min(1).nullish();
 const startPage = z.number().int().min(0, 'must be 0 or more');
 export const bookInput = z.object({
   title: name, author: name, totalPages: pages, topic: optionalText, startPage: startPage.optional(),
+  /** Page count of the printed edition, when read on a device with different paging. */
+  printedPages: pages.nullish(),
   /** When reading began, if not the day the book is added. */
   started: dateStr.optional(),
 });
 export const bookPatch = z
   .object({
     title: name, author: name, totalPages: pages, topic: optionalText, startPage,
+    /** Null clears it (back to 1:1). */
+    printedPages: pages.nullable(),
     status: z.enum(BOOK_STATUSES),
     /** When the book was finished, if not today (e.g. the last page was logged on a past date). */
     finished: dateStr,

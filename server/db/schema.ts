@@ -41,6 +41,11 @@ export const books = sqliteTable('books', {
   totalPages: integer('total_pages').notNull(),
   /** Page already reached before tracking began; the first log's pages read are measured from here. */
   startPage: integer('start_page').notNull().default(0),
+  /**
+   * Page count of the printed edition when the book is read on a device with different paging;
+   * pages read are scaled by printedPages / totalPages. Null = same as totalPages.
+   */
+  printedPages: integer('printed_pages'),
   status: text('status', { enum: BOOK_STATUSES }).notNull(),
   topic: text('topic'),
   started: text('started').notNull(),

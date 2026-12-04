@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { latestPages, pagesPerBucket, pagesReadByDate, readingDates } from './reading';
+import { bookScales, latestPages, pagesPerBucket, pagesReadByDate, readingDates } from './reading';
 
 describe('pagesReadByDate', () => {
   it('diffs page positions per book and sums across books per date', () => {
@@ -79,5 +79,12 @@ describe('latestPages', () => {
       { bookId: 2, date: '2026-10-02', pageReached: 5 },
     ]);
     expect([...latest]).toEqual([[1, 80], [2, 5]]);
+  });
+});
+
+describe('bookScales', () => {
+  it('maps books with printedPages to printedPages / totalPages and leaves the rest out', () => {
+    expect(bookScales([{ id: 1, totalPages: 900, printedPages: 300 }, { id: 2, totalPages: 200, printedPages: null }]))
+      .toEqual(new Map([[1, 1 / 3]]));
   });
 });

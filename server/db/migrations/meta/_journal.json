@@ -43,6 +43,13 @@
       "when": 1795999242974,
       "tag": "0005_brave_firestar",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796352494653,
+      "tag": "0006_unknown_zaran",
+      "breakpoints": true
     }
   ]
 }

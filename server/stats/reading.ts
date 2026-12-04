@@ -32,6 +32,11 @@ export function pagesReadByDate(
   return out;
 }
 
+/** Each book with a printed page count → printedPages / totalPages, the scale that turns its pages into printed pages. */
+export function bookScales(books: { id: number; totalPages: number; printedPages: number | null }[]): Map<number, number> {
+  return new Map(books.flatMap((b) => (b.printedPages === null ? [] : [[b.id, b.printedPages / b.totalPages] as const])));
+}
+
 /** Dates on which any pages were read (a downward correction alone is not reading). */
 export function readingDates(
   logs: { bookId: number; date: DateStr; pageReached: number }[],
