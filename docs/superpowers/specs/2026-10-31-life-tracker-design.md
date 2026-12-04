@@ -62,6 +62,8 @@ entries      id, tracker_id → trackers, date ('YYYY-MM-DD'), value (number),
              note (nullable)
              UNIQUE (tracker_id, date)
 books        id, title, author, total_pages, start_page (default 0),
+             printed_pages (nullable: the printed edition's page count, for a
+             book read on a device with different paging),
              status ('reading'|'done'|'dropped'),
              topic (nullable), started (date, nullable), finished (date, nullable)
 reading_log  id, book_id → books, date ('YYYY-MM-DD'), page_reached
@@ -170,7 +172,14 @@ An area can hold any mix of tracker kinds.
   for the same book (for a book's first log, minus its `start_page`: the page
   already reached before tracking began, so prior progress isn't counted as
   reading on the first day). A downward correction counts as 0, never negative,
-  so pages re-logged after a correction count again.
+  so pages re-logged after a correction count again. When a book has
+  `printed_pages`, each of its gaps is multiplied by `printed_pages /
+  total_pages`, so pages read are in printed-book pages and an e-reader week
+  compares with a paper one. The scale is derived on each request, so setting,
+  clearing or changing it (or `total_pages`) rescales all of that book's past
+  days. Logging, "page X of Y", progress and validation stay in the book's own
+  pages. Weekly/monthly totals are rounded to whole pages; a day with a gap
+  still counts as a reading day even if its scaled total rounds to 0.
 - **Goal progress:** calculated from `entries`, `books`, `reading_log`, and
   `goal_items`. Goals store only their rules.
 - **Streaks:** see section 4.
@@ -304,7 +313,9 @@ Example: *Read 20 books in 2026.*
      but no feelings, "No feelings logged on low days".
 3. **Books.** Books being read now (with progress bars and a page-update
    input), a finished shelf, a dropped list, adding books (optionally with the
-   page already reached and the date started), editing a book's details, and
+   page already reached, the date started, and the printed edition's page count
+   for a book read on a device with different paging; blank in the editor
+   clears it), editing a book's details, and
    changing status. Reading and finished books show the start date (`started`: the
    day it was added unless set; editable in a book's details); finished books
    show started – finished.
@@ -376,6 +387,8 @@ plain values, so they can be tested without a database.
     exactly once (400 otherwise).
   - A book's `start_page` is between 0 and `total_pages`, and `total_pages`
     can't drop below `start_page` or any logged `page_reached`.
+  - A book's `printed_pages`, if set, is a positive integer; it is not checked
+    against `total_pages` (a printed edition can be longer or shorter).
   - A book's dates run `started` ≤ `finished` ≤ today, whether set on the book
     or by a page log that marks it done. `started` is always set (the day
     the book was added, unless given).

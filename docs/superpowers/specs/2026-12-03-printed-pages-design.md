@@ -1,8 +1,8 @@
 # Printed Pages for Ebooks — Design (short)
 
 **Date:** 2026-12-03
-**Status:** Approved design, not yet implemented. Fold into
-`2026-10-31-life-tracker-design.md` when implemented.
+**Status:** Implemented 2026-12-03 and folded into
+`2026-10-31-life-tracker-design.md`.
 
 ## Why
 
