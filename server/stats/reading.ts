@@ -7,21 +7,26 @@ import { bucketStarts } from './buckets';
  * position, summed across books. Logs may arrive in any order. Before a book's first log
  * the position is its starting page from `startPages` (progress from before tracking), else 0.
  * A downward correction counts as 0 pages, never negative.
+ * Each book's gaps are multiplied by its entry in `scales` (missing = 1), so with
+ * printed-page scales the result is in printed pages; values are left unrounded.
  */
 export function pagesReadByDate(
   logs: { bookId: number; date: DateStr; pageReached: number }[],
   startPages: ReadonlyMap<number, number> = new Map(),
+  scales: ReadonlyMap<number, number> = new Map(),
 ): Map<DateStr, number> {
   const out = new Map<DateStr, number>();
   const sorted = [...logs].sort((a, b) => a.bookId - b.bookId || a.date.localeCompare(b.date));
   let prevBook: number | null = null;
   let prevPage = 0;
+  let scale = 1;
   for (const log of sorted) {
     if (log.bookId !== prevBook) {
       prevBook = log.bookId;
       prevPage = startPages.get(log.bookId) ?? 0;
+      scale = scales.get(log.bookId) ?? 1;
     }
-    out.set(log.date, (out.get(log.date) ?? 0) + Math.max(0, log.pageReached - prevPage));
+    out.set(log.date, (out.get(log.date) ?? 0) + Math.max(0, log.pageReached - prevPage) * scale);
     prevPage = log.pageReached;
   }
   return out;
@@ -31,13 +36,17 @@ export function pagesReadByDate(
 export function readingDates(
   logs: { bookId: number; date: DateStr; pageReached: number }[],
   startPages: ReadonlyMap<number, number> = new Map(),
+  scales: ReadonlyMap<number, number> = new Map(),
 ): Set<DateStr> {
   const out = new Set<DateStr>();
-  for (const [date, pages] of pagesReadByDate(logs, startPages)) if (pages > 0) out.add(date);
+  for (const [date, pages] of pagesReadByDate(logs, startPages, scales)) if (pages > 0) out.add(date);
   return out;
 }
 
-/** Pages read per bucket overlapping [from, to], zero-filled; only days inside the range count. */
+/**
+ * Pages read per bucket overlapping [from, to], zero-filled; only days inside the range count.
+ * Each bucket's total is rounded to whole pages (scaled days can be fractional).
+ */
 export function pagesPerBucket(
   pagesByDate: ReadonlyMap<DateStr, number>,
   from: DateStr,
@@ -50,7 +59,7 @@ export function pagesPerBucket(
     const start = periodBounds(date, bucket).start;
     sums.set(start, (sums.get(start) ?? 0) + pages);
   }
-  return bucketStarts(from, to, bucket).map((periodStart) => ({ periodStart, pages: sums.get(periodStart) ?? 0 }));
+  return bucketStarts(from, to, bucket).map((periodStart) => ({ periodStart, pages: Math.round(sums.get(periodStart) ?? 0) }));
 }
 
 /** Each logged book's page position on its latest logged date. */

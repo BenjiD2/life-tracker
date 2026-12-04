@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { latestPages, pagesPerBucket, pagesReadByDate } from './reading';
+import { latestPages, pagesPerBucket, pagesReadByDate, readingDates } from './reading';
 
 describe('pagesReadByDate', () => {
   it('diffs page positions per book and sums across books per date', () => {
@@ -25,6 +25,32 @@ describe('pagesReadByDate', () => {
   it('is empty for no logs', () => {
     expect(pagesReadByDate([]).size).toBe(0);
   });
+
+  it("scales each book's page gaps by its scale; a missing scale is 1", () => {
+    const r = pagesReadByDate(
+      [
+        { bookId: 1, date: '2026-10-01', pageReached: 90 },
+        { bookId: 1, date: '2026-10-02', pageReached: 150 },
+        { bookId: 2, date: '2026-10-02', pageReached: 10 },
+      ],
+      new Map(),
+      new Map([[1, 1 / 3]]),
+    );
+    expect(r.get('2026-10-01')).toBeCloseTo(30);
+    expect(r.get('2026-10-02')).toBeCloseTo(30); // 60/3 + 10 unscaled
+  });
+
+  it('scales the gap from the starting page, not the position', () => {
+    const r = pagesReadByDate([{ bookId: 1, date: '2026-10-01', pageReached: 330 }], new Map([[1, 300]]), new Map([[1, 0.5]]));
+    expect(r.get('2026-10-01')).toBeCloseTo(15);
+  });
+});
+
+describe('readingDates', () => {
+  it('a day with a tiny scaled gap is still a reading day', () => {
+    const logs = [{ bookId: 1, date: '2026-10-01', pageReached: 1 }];
+    expect(readingDates(logs, new Map(), new Map([[1, 0.4]])).has('2026-10-01')).toBe(true);
+  });
 });
 
 describe('pagesPerBucket', () => {
@@ -33,6 +59,14 @@ describe('pagesPerBucket', () => {
     expect(pagesPerBucket(pages, '2026-10-01', '2026-10-07', 'week')).toEqual([
       { periodStart: '2026-09-28', pages: 15 },
       { periodStart: '2026-10-05', pages: 0 },
+    ]);
+  });
+
+  it('rounds each bucket to whole pages', () => {
+    const pages = new Map([['2026-10-01', 10.3], ['2026-10-02', 0.4], ['2026-10-06', 0.4]]);
+    expect(pagesPerBucket(pages, '2026-10-01', '2026-10-07', 'week')).toEqual([
+      { periodStart: '2026-09-28', pages: 11 }, // 10.7 → 11
+      { periodStart: '2026-10-05', pages: 0 }, // 0.4 → 0
     ]);
   });
 });
