@@ -152,7 +152,7 @@ function AddBook({ onAdded }: { onAdded: () => Promise<unknown> }) {
         <input type="text" aria-label="Author" placeholder="Author" value={form.author} onChange={set('author')} />
         <input type="number" aria-label="Total pages" placeholder="Pages" style={{ width: '6rem' }} value={form.totalPages} onChange={set('totalPages')} />
         <input type="number" aria-label="Already at page" placeholder="Already at page" title="If you started before tracking, the page you're on now" style={{ width: '9rem' }} value={form.startPage} onChange={set('startPage')} />
-        <input type="number" aria-label="Printed pages" placeholder="Printed pages" title="Page count of the printed edition, if you read on a device with different paging" style={{ width: '8rem' }} value={form.printedPages} onChange={set('printedPages')} />
+        <input type="number" aria-label="Printed pages" placeholder="Printed pages" min={1} title="Page count of the printed edition, if you read on a device with different paging" style={{ width: '8rem' }} value={form.printedPages} onChange={set('printedPages')} />
         <input type="text" aria-label="Topic" placeholder="Topic (optional)" value={form.topic} onChange={set('topic')} />
         <label className="row muted" title="When you started reading; blank means today">Started
           <input type="date" aria-label="Started" max={todayLocal()} value={form.started} onChange={set('started')} />
@@ -185,7 +185,7 @@ function BookEditor({ book, save, error }: { book: BookWithPage; save: (patch: B
           <InlineText type="number" width="5rem" label="Tracking from page" required value={String(book.startPage)} onSave={(v) => save({ startPage: Number(v) })} />
         </label>
         <label className="row muted" title="Page count of the printed edition, if you read on a device with different paging">Printed pages
-          <InlineText type="number" width="5rem" label="Printed pages" placeholder="same" value={book.printedPages == null ? '' : String(book.printedPages)} onSave={(v) => save({ printedPages: v.trim() ? Number(v) : null })} />
+          <InlineText type="number" width="5rem" label="Printed pages" placeholder="same" min={1} value={book.printedPages == null ? '' : String(book.printedPages)} onSave={(v) => save({ printedPages: v.trim() ? Number(v) : null })} />
         </label>
         <label className="row muted">Topic
           <InlineText label="Topic" width="8rem" placeholder="none" value={book.topic ?? ''} onSave={(v) => save({ topic: v.trim() || null })} />

@@ -50,7 +50,8 @@ export function readingDates(
 
 /**
  * Pages read per bucket overlapping [from, to], zero-filled; only days inside the range count.
- * Each bucket's total is rounded to whole pages (scaled days can be fractional).
+ * Each bucket's total is rounded to whole pages (scaled days can be fractional), but a bucket with any
+ * reading shows at least 1, so it agrees with readingDates and the chart never hides real reading.
  */
 export function pagesPerBucket(
   pagesByDate: ReadonlyMap<DateStr, number>,
@@ -64,7 +65,10 @@ export function pagesPerBucket(
     const start = periodBounds(date, bucket).start;
     sums.set(start, (sums.get(start) ?? 0) + pages);
   }
-  return bucketStarts(from, to, bucket).map((periodStart) => ({ periodStart, pages: Math.round(sums.get(periodStart) ?? 0) }));
+  return bucketStarts(from, to, bucket).map((periodStart) => {
+    const sum = sums.get(periodStart) ?? 0;
+    return { periodStart, pages: sum > 0 ? Math.max(1, Math.round(sum)) : 0 };
+  });
 }
 
 /** Each logged book's page position on its latest logged date. */

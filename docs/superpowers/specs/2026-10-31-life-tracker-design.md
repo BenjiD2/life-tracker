@@ -178,8 +178,9 @@ An area can hold any mix of tracker kinds.
   compares with a paper one. The scale is derived on each request, so setting,
   clearing or changing it (or `total_pages`) rescales all of that book's past
   days. Logging, "page X of Y", progress and validation stay in the book's own
-  pages. Weekly/monthly totals are rounded to whole pages; a day with a gap
-  still counts as a reading day even if its scaled total rounds to 0.
+  pages. Weekly/monthly totals are rounded to whole pages, but a bucket with
+  any reading shows at least 1, so it agrees with reading days and the chart
+  never hides logged reading.
 - **Goal progress:** calculated from `entries`, `books`, `reading_log`, and
   `goal_items`. Goals store only their rules.
 - **Streaks:** see section 4.

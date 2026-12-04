@@ -66,8 +66,13 @@ describe('pagesPerBucket', () => {
     const pages = new Map([['2026-10-01', 10.3], ['2026-10-02', 0.4], ['2026-10-06', 0.4]]);
     expect(pagesPerBucket(pages, '2026-10-01', '2026-10-07', 'week')).toEqual([
       { periodStart: '2026-09-28', pages: 11 }, // 10.7 → 11
-      { periodStart: '2026-10-05', pages: 0 }, // 0.4 → 0
+      { periodStart: '2026-10-05', pages: 1 }, // 0.4 → 1: some reading never shows as none
     ]);
+  });
+
+  it('keeps an empty bucket at 0', () => {
+    const pages = new Map([['2026-10-01', 0]]);
+    expect(pagesPerBucket(pages, '2026-10-01', '2026-10-04', 'week')).toEqual([{ periodStart: '2026-09-28', pages: 0 }]);
   });
 });
 

@@ -53,7 +53,9 @@ The user picked B.
   (a positive gap stays positive) but goes through the same function.
 - **Rounding** *(builder's call)*: `pagesPerBucket` rounds each bucket's sum
   to a whole number, so the API and chart show whole pages. The running total
-  sums the rounded buckets (drift of at most half a page per bucket).
+  sums the rounded buckets (drift under one page per bucket). A bucket with
+  any reading shows at least 1 (review fix), so it never contradicts reading
+  days.
 - **Retroactive:** the Dashboard computes over full history, so setting or
   changing a book's printed pages rescales all of that book's past days.
   That's intended.
