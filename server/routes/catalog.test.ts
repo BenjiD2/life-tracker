@@ -277,3 +277,63 @@ describe('courses on trackers', () => {
     expect((await patch({ totalUnits: 100 })).body).toMatchObject({ totalUnits: 100, unitsBefore: 5 });
   });
 });
+
+describe('Make course… copies the estimate into minutes once', () => {
+  const lessons = async (minutesPerUnit: number | null) => {
+    const s = setup();
+    const id = s.trackerId('CS study');
+    await s.req('PATCH', `/api/trackers/${id}`, { unit: 'Lesson', minutesPerUnit });
+    const put = (date: string, body: object) => s.req('PUT', '/api/entries', { trackerId: id, date, ...body });
+    const patch = (body: unknown) => s.req('PATCH', `/api/trackers/${id}`, body);
+    /** Logged minutes by date, for the days 10-10 to 10-12 that have an entry. */
+    const minutes = async () => {
+      const out: Record<string, number | null> = {};
+      for (const date of ['2026-10-10', '2026-10-11', '2026-10-12'])
+        for (const e of (await s.req('GET', `/api/entries?date=${date}`)).body) out[e.date] = e.minutes;
+      return out;
+    };
+    return { ...s, id, put, patch, minutes };
+  };
+
+  it('gives past days lessons × ≈ min each', async () => {
+    const { put, patch, minutes } = await lessons(45);
+    await put('2026-10-10', { value: 2 });
+    await put('2026-10-11', { value: 1 });
+    expect((await patch({ totalUnits: 20 })).status).toBe(200);
+    expect(await minutes()).toEqual({ '2026-10-10': 90, '2026-10-11': 45 });
+  });
+
+  it("doesn't overwrite minutes a day already has (a course turned back, then converted again)", async () => {
+    const { put, patch, minutes } = await lessons(45);
+    await patch({ totalUnits: 20 });
+    await put('2026-10-10', { value: 1, minutes: 50 });
+    await patch({ totalUnits: null });
+    await put('2026-10-11', { value: 1 });
+    await patch({ totalUnits: 20 });
+    expect(await minutes()).toEqual({ '2026-10-10': 50, '2026-10-11': 45 });
+  });
+
+  it('a tracker with no time rule copies nothing', async () => {
+    const { put, patch, minutes } = await lessons(null);
+    await put('2026-10-10', { value: 2 });
+    await patch({ totalUnits: 20 });
+    expect(await minutes()).toEqual({ '2026-10-10': null });
+  });
+
+  it('changing the total of an existing course copies nothing again', async () => {
+    const { put, patch, minutes } = await lessons(45);
+    await patch({ totalUnits: 20 });
+    await put('2026-10-10', { value: 2 });
+    await patch({ totalUnits: 30 });
+    expect(await minutes()).toEqual({ '2026-10-10': null });
+  });
+
+  it('finish floor: a minutes-only day counts as the last logged day', async () => {
+    const { put, patch } = await lessons(45);
+    await patch({ totalUnits: 20 });
+    await put('2026-10-10', { value: 2 });
+    await put('2026-10-12', { value: 0, minutes: 30 });
+    expect(await patch({ finished: '2026-10-11' })).toMatchObject({ status: 400, body: { error: expect.stringContaining('2026-10-12') } });
+    expect((await patch({ finished: '2026-10-12' })).status).toBe(200);
+  });
+});

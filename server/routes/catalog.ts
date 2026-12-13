@@ -1,7 +1,8 @@
-import { and, asc, eq, gt, max } from 'drizzle-orm';
+import { and, asc, eq, gt, isNull, max, or, sql } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { areaInput, areaPatch, trackerInput, trackerOrder, trackerPatch } from '../../shared/schemas';
 import type { TrackerPatch } from '../../shared/schemas';
+import { minutesFactor } from '../../shared/subjects';
 import type { DateStr, Tracker } from '../../shared/types';
 import type { Db } from '../db/client';
 import { areas, entries, goals, trackers } from '../db/schema';
@@ -21,7 +22,7 @@ type Refusal = { status: 400 | 409; error: string };
 /**
  * Checks a PATCH's course fields and returns the patch to store. Keeps the invariant that a finished course is
  * always archived, in both directions: finishing archives, reopening (finished: null) or unarchiving clears both.
- * `lastLogged` is the tracker's latest day with a value > 0 (null with none), the earliest it can be finished.
+ * `lastLogged` is the tracker's latest active day (value > 0 or minutes > 0; null with none), the earliest it can be finished.
  */
 function coursePatch(tracker: Tracker, patch: TrackerPatch, today: DateStr, lastLogged: () => DateStr | null): Refusal | { set: TrackerPatch } {
   const set = { ...patch };
@@ -121,7 +122,7 @@ export function catalogRoutes(db: Db, today: () => DateStr) {
       if (!tracker) return fail(c, 404, 'Tracker not found');
       const checked = coursePatch(tracker, c.req.valid('json'), today(), () =>
         db.select({ last: max(entries.date) }).from(entries)
-          .where(and(eq(entries.trackerId, tracker.id), gt(entries.value, 0))).get()?.last ?? null);
+          .where(and(eq(entries.trackerId, tracker.id), or(gt(entries.value, 0), gt(entries.minutes, 0)))).get()?.last ?? null);
       if ('error' in checked) return fail(c, checked.status, checked.error);
       const patch = checked.set;
       if (patch.minutesPerUnit != null && tracker.kind !== 'quantity') return fail(c, 400, NOT_QUANTITY);
@@ -133,6 +134,15 @@ export function catalogRoutes(db: Db, today: () => DateStr) {
           return fail(c, 409, `Goals scoped to ${tracker.name} would end up in a different area: ${scoped.map((g) => `"${g.title}"`).join(', ')}. Delete those goals first.`);
       }
       if (Object.keys(patch).length === 0) return c.json(tracker);
-      return c.json(db.update(trackers).set(patch).where(eq(trackers.id, tracker.id)).returning().get());
+      return c.json(db.transaction((tx) => {
+        const updated = tx.update(trackers).set(patch).where(eq(trackers.id, tracker.id)).returning().get();
+        // Make course…: carry its estimated history into minutes once, so past days keep their hours.
+        // Days that already have minutes (a course turned back, then converted again) keep them.
+        const factor = minutesFactor(updated);
+        if (tracker.totalUnits === null && updated.totalUnits !== null && factor !== null)
+          tx.update(entries).set({ minutes: sql`${entries.value} * ${factor}` })
+            .where(and(eq(entries.trackerId, tracker.id), isNull(entries.minutes))).run();
+        return updated;
+      }));
     });
 }

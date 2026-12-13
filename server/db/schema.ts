@@ -36,6 +36,8 @@ export const entries = sqliteTable(
     date: text('date').notNull(),
     value: real('value').notNull(),
     note: text('note'),
+    /** Courses only: real minutes spent that day, whatever the lessons. Null = none logged; see shared/subjects.ts. */
+    minutes: real('minutes'),
   },
   (t) => [uniqueIndex('entries_tracker_date').on(t.trackerId, t.date)],
 );

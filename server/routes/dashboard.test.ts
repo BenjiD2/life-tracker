@@ -99,6 +99,16 @@ describe('GET /api/dashboard trackerMinutes', () => {
     const after = (await req('GET', '/api/dashboard?from=2026-07-27&to=2026-10-15')).body;
     expect(at(after, trackerId('Tennis'), '2026-09-28')).toBe(120);
   });
+
+  it('a course day with 0 lessons and 40 min is active and counts 40 minutes', async () => {
+    const { req, trackerId } = setup('2026-10-15');
+    const id = trackerId('CS study');
+    await req('PATCH', `/api/trackers/${id}`, { unit: 'Lesson', minutesPerUnit: 45, totalUnits: 20 });
+    await req('PUT', '/api/entries', { trackerId: id, date: '2026-10-13', value: 0, minutes: 40 });
+    const d = (await req('GET', '/api/dashboard?from=2026-07-27&to=2026-10-15')).body;
+    expect(area(d, 'Learning')).toEqual(['2026-10-13']);
+    expect(at(d, id, '2026-10-12')).toBe(40);
+  });
 });
 
 describe('GET /api/dashboard checkDays', () => {

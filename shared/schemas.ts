@@ -50,6 +50,8 @@ export const entryInput = z.object({
   date: dateStr,
   value: z.number().finite(),
   note: z.string().nullish(),
+  /** Courses only: real minutes spent. Omitted keeps the stored value; null clears it. */
+  minutes: z.number().finite().min(0, 'must be 0 or more').nullable().optional(),
 });
 export const entryKey = z.object({ trackerId: z.coerce.number().int().positive(), date: dateStr });
 export const feelingInput = z.object({ date: dateStr, path: z.array(z.string()).min(1).max(3) });

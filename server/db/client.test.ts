@@ -73,3 +73,38 @@ describe('position migration', () => {
     }
   });
 });
+
+describe('entries.minutes migration', () => {
+  it("copies each course's estimate into its past days once; plain trackers and courses with no time rule get none", () => {
+    const dir = mkdtempSync(join(tmpdir(), 'tracker-migration-'));
+    try {
+      // The migrations as they were before entries.minutes: 0000–0007.
+      const old = join(dir, 'migrations');
+      cpSync(fileURLToPath(new URL('./migrations', import.meta.url)), old, { recursive: true });
+      const journalPath = join(old, 'meta', '_journal.json');
+      const journal = JSON.parse(readFileSync(journalPath, 'utf8'));
+      journal.entries = journal.entries.slice(0, 8);
+      writeFileSync(journalPath, JSON.stringify(journal));
+
+      const file = join(dir, 'old.db');
+      const sqlite = new Database(file);
+      migrate(drizzle(sqlite), { migrationsFolder: old });
+      sqlite.exec(`INSERT INTO areas (id, name, color) VALUES (1, 'A', '#000000');
+        INSERT INTO trackers (id, area_id, name, kind, unit, minutes_per_unit, total_units) VALUES
+          (1, 1, 'estimated course', 'quantity', 'Lesson', 45, 20),
+          (2, 1, 'minute course', 'quantity', ' Mins ', NULL, 600),
+          (3, 1, 'course, no time rule', 'quantity', 'Lesson', NULL, 20),
+          (4, 1, 'estimated plain', 'quantity', 'Lesson', 45, NULL);
+        INSERT INTO entries (tracker_id, date, value) VALUES
+          (1, '2026-10-01', 2), (1, '2026-10-02', 0), (2, '2026-10-01', 25), (3, '2026-10-01', 2), (4, '2026-10-01', 2);`);
+      sqlite.close();
+
+      const rows = createDb(file).select().from(entries).all();
+      expect(rows.map((e) => [e.trackerId, e.date, e.minutes])).toEqual([
+        [1, '2026-10-01', 90], [1, '2026-10-02', 0], [2, '2026-10-01', 25], [3, '2026-10-01', null], [4, '2026-10-01', null],
+      ]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
+});

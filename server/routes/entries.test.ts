@@ -68,3 +68,43 @@ describe('DELETE /api/entries validation', () => {
     expect((await req('DELETE', '/api/entries?trackerId=x&date=2026-10-15')).status).toBe(400);
   });
 });
+
+describe('PUT /api/entries minutes (courses only)', () => {
+  const course = async () => {
+    const s = setup();
+    const id = s.trackerId('CS study');
+    await s.req('PATCH', `/api/trackers/${id}`, { unit: 'lesson', totalUnits: 20 });
+    const put = (body: object) => s.req('PUT', '/api/entries', { trackerId: id, date: '2026-10-15', ...body });
+    return { ...s, id, put };
+  };
+
+  it('stores minutes on a course day, even with 0 lessons', async () => {
+    const { put } = await course();
+    expect(await put({ value: 0, minutes: 40 })).toMatchObject({ status: 200, body: { value: 0, minutes: 40 } });
+  });
+
+  it('a PUT without minutes keeps the stored minutes; null clears them', async () => {
+    const { put } = await course();
+    await put({ value: 0, minutes: 40 });
+    expect((await put({ value: 1 })).body).toMatchObject({ value: 1, minutes: 40 });
+    expect((await put({ value: 1, minutes: null })).body).toMatchObject({ value: 1, minutes: null });
+  });
+
+  it('a new entry without minutes stores null', async () => {
+    const { put } = await course();
+    expect((await put({ value: 2 })).body).toMatchObject({ value: 2, minutes: null });
+  });
+
+  it('minutes on a plain tracker → 400; null is accepted', async () => {
+    const { req, trackerId } = setup();
+    const r = await req('PUT', '/api/entries', { trackerId: trackerId('Tennis'), date: '2026-10-15', value: 30, minutes: 30 });
+    expect(r).toMatchObject({ status: 400, body: { error: 'Minutes only apply to courses' } });
+    const ok = await req('PUT', '/api/entries', { trackerId: trackerId('Tennis'), date: '2026-10-15', value: 30, minutes: null });
+    expect(ok).toMatchObject({ status: 200, body: { minutes: null } });
+  });
+
+  it('negative minutes → 400', async () => {
+    const { put } = await course();
+    expect((await put({ value: 0, minutes: -1 })).status).toBe(400);
+  });
+});

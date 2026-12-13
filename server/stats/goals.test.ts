@@ -14,7 +14,7 @@ let nextId = 1;
 const book = (o: Partial<Book>): Book => ({
   id: nextId++, title: 't', author: 'a', totalPages: 100, startPage: 0, printedPages: null, status: 'reading', topic: null, started: '2026-01-01', finished: null, ...o,
 });
-const entry = (value: number): Entry => ({ id: nextId++, trackerId: 1, date: `2026-10-${String(nextId % 28 + 1).padStart(2, '0')}`, value, note: null });
+const entry = (value: number): Entry => ({ id: nextId++, trackerId: 1, date: `2026-10-${String(nextId % 28 + 1).padStart(2, '0')}`, value, note: null, minutes: null });
 const item = (doneAt: string | null): GoalItem => ({ id: nextId++, goalId: 1, label: 'i', doneAt });
 const none = { activeDates: new Set<string>(), books: [], entries: [], items: [] };
 

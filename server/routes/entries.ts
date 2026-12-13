@@ -1,6 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { dateQuery, entryInput, entryKey } from '../../shared/schemas';
+import { isCourse } from '../../shared/subjects';
 import type { Kind } from '../../shared/types';
 import type { Db } from '../db/client';
 import { entries, trackers } from '../db/schema';
@@ -29,11 +30,16 @@ export function entryRoutes(db: Db) {
       if (!tracker) return fail(c, 404, 'Tracker not found');
       const error = valueError(tracker.kind, input.value);
       if (error) return fail(c, 400, error);
-      const values = { trackerId: input.trackerId, date: input.date, value: input.value, note: input.note ?? null };
+      if (input.minutes != null && !isCourse(tracker)) return fail(c, 400, 'Minutes only apply to courses');
+      const values = {
+        trackerId: input.trackerId, date: input.date, value: input.value, note: input.note ?? null, minutes: input.minutes ?? null,
+      };
+      // Saving lessons alone must not wipe the day's minutes: only a request that names `minutes` changes them.
+      const set = { value: values.value, note: values.note, ...(input.minutes !== undefined && { minutes: values.minutes }) };
       const row = db
         .insert(entries)
         .values(values)
-        .onConflictDoUpdate({ target: [entries.trackerId, entries.date], set: { value: values.value, note: values.note } })
+        .onConflictDoUpdate({ target: [entries.trackerId, entries.date], set })
         .returning()
         .get();
       return c.json(row);
