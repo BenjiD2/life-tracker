@@ -61,7 +61,7 @@ trackers     id, area_id → areas, name, kind ('check'|'quantity'|'rating'),
              total_units (nullable), units_before (default 0),
              finished ('YYYY-MM-DD', nullable)   -- courses, see below
 entries      id, tracker_id → trackers, date ('YYYY-MM-DD'), value (number),
-             note (nullable)
+             note (nullable), minutes (real, nullable)   -- courses, see below
              UNIQUE (tracker_id, date)
 books        id, title, author, total_pages, start_page (default 0),
              printed_pages (nullable: the printed edition's page count, for a
@@ -115,18 +115,30 @@ An area can hold any mix of tracker kinds.
   no subject. The same tag in two areas makes two separate groups.
 - **Minutes per unit** (quantity trackers only, positive) is how many minutes
   one unit is worth, so lessons, modules, or chapters can be converted into
-  estimated time.
+  estimated time. Courses don't use it (see Courses).
 
 ### Courses
 
 A **course** is a quantity tracker with `total_units` set: something with an
 end (a lesson series, a textbook's chapters). Everything else about it (area,
-subject, unit, minutes per unit, order, entries) is an ordinary tracker, so
-its units and time count toward its subject, area heatmap, charts and goals
-exactly like any tracker's. `units_before` is how many were done before
-tracking began. Setting a total ("Make course…" in Manage) converts a tracker
-with its history; clearing it turns the course back into a plain tracker
-(its `units_before` is kept, unused, so setting a total again restores it).
+subject, unit, order, entries) is an ordinary tracker, so its units and time
+count toward its subject, area heatmap, charts and goals like any tracker's.
+`units_before` is how many were done before tracking began. Setting a total
+("Make course…" in Manage) converts a tracker with its history; clearing it
+turns the course back into a plain tracker (its `units_before` is kept,
+unused, so setting a total again restores it).
+
+A course's day holds lessons (`value`, often 0) and the real **minutes**
+spent (`entries.minutes`); only course entries take minutes. A course's
+time is its logged minutes, never an estimate: its `minutes_per_unit` is
+kept, hidden and ignored, so turning it back into a plain tracker restores
+its estimate. History is carried forward once: the migration that added
+the column, and Make course… (in the same transaction), set `minutes =
+value × minutes factor` on that course's entries whose `minutes` is null
+(a course in a minute unit copies `value`; one with no time rule copies
+nothing). Days that already have minutes (a course turned back, then
+converted again) keep them. Copied days are indistinguishable from logged
+ones. Clearing the total leaves `minutes` on entries.
 
 `finished` marks a course done. **A finished course is always archived**: the
 server sets `archived` when `finished` is set, clears both when `finished` is
@@ -171,8 +183,10 @@ tracker.
 ### Derived values (calculated when needed, never stored)
 
 - **Area active day:** a date counts as active for an area if any of the area's
-  trackers has an entry on that date with a non-zero value (logging `0` minutes
-  is not activity). No separate "worked out" checkbox. Books aren't linked to
+  trackers has an entry on that date with a non-zero value or `minutes` > 0
+  (logging `0` minutes is not activity; a course day of 0 lessons and 40
+  minutes is). The same rule makes a day active for tracker-scoped goals and a
+  course's dates. No separate "worked out" checkbox. Books aren't linked to
   an area, so the area named "Reading" (case-insensitive) also counts every
   date with pages read > 0. Likewise feelings aren't a tracker, so the area
   named "Mood" (case-insensitive, trimmed; `shared/mood-area.ts`) also counts
@@ -205,22 +219,35 @@ tracker.
 - **Course progress** (`server/stats/courses.ts`), over the course's full
   history: *units done* = `units_before` + sum of its entries; *percent* =
   units done ÷ `total_units`, rounded down (so 100% means complete), and may pass 100 (bars cap at 100%);
-  *started* / *last logged* = first / last day with a value > 0; *time spent*
-  = logged units × minutes factor (null when the tracker doesn't count toward
-  time; `units_before` adds no time); *rate* = units logged in the 28 days
+  *started* / *last logged* = first / last active day (value > 0 or minutes
+  > 0); *time spent* = Σ each entry's time (below; `units_before` adds no
+  time); *minutes per lesson* (the measured pace, returned as the course's
+  `minutesPerUnit` in place of the hidden estimate) = Σ minutes ÷ Σ units over
+  entries that have minutes (a 0-lesson day with minutes counts; a
+  lessons-only day is left out of both), null when those hold no units;
+  *rate* = units logged in the 28 days
   ending today ÷ 4, per week; *weeks to go* = remaining ÷ rate rounded up,
   only for an unarchived course with rate and remaining above 0. Its chart
   buckets run from started to today (a finished course: to the later of
-  `finished` and last logged), weekly up to ~26 weeks, monthly beyond.
+  `finished` and last logged), weekly up to ~26 weeks, monthly beyond, each
+  with units and minutes.
 - **Goal progress:** calculated from `entries`, `books`, `reading_log`, and
   `goal_items`. Goals store only their rules.
 - **Streaks:** see section 4.
-- **Time in minutes** for a quantity tracker's entry (`shared/subjects.ts`):
-  `value × minutes_per_unit` when that is set (it wins over the unit, and lets
-  an `hours` tracker use 60); else `value` when the unit is a minute unit
-  (`minutes`, `minute`, `min`, `mins`, trimmed, any case); else the tracker
-  doesn't count toward time. Changing `minutes_per_unit` re-estimates all of
-  history.
+- **Minutes factor** of a quantity tracker (`shared/subjects.ts`):
+  `minutes_per_unit` when set (it wins over the unit, and lets an `hours`
+  tracker use 60); else 1 when the unit is a minute unit (`minutes`,
+  `minute`, `min`, `mins`, trimmed, any case); else none.
+- **Time of an entry** in minutes (`entryMinutes`): its `minutes` when set
+  (so a course turned back never hides logged time); else for a course 0,
+  or `value` in a minute unit; else `value × minutes factor` (0 with none).
+  Changing `minutes_per_unit` re-estimates all of a plain tracker's history.
+  Dashboard time is summed per bucket from each entry's time.
+- **Counts toward time:** a course, a tracker with a minutes factor, or one
+  with any entry that has `minutes`. Others have no time rows or charts.
+- **Estimated:** a plain (non-course) quantity tracker with
+  `minutes_per_unit`; courses are real time. Labelling is per tracker, so a
+  course turned back with an estimate is "(est.)" as a whole.
 
 ## 4. Goals
 
@@ -305,9 +332,10 @@ Example: *Read 20 books in 2026.*
    range, on a right-hand axis coloured to match. It always has dots: a
    chart has at most ~26 buckets, so they never crowd. Inside an area card, after
    the heatmap and goals:
-   - **Estimated time by subject** (hours, stacked by subject, with a final
+   - **Time by subject** (hours, stacked by subject, with a final
      "No subject" stack for time-counting trackers outside any subject), shown
-     when the area has a subject and two or more stacks have time.
+     when the area has a subject and two or more stacks have time; titled
+     **Estimated time by subject** when any of the area's trackers is estimated.
    - Ungrouped trackers: one chart per unit, then the rating trend.
    - One bordered section per subject, in the saved order (§3), with the same
      charts for its trackers.
@@ -320,10 +348,13 @@ Example: *Read 20 books in 2026.*
    stays the last stack). Colours are assigned by that order, so reordering
    changes a tracker's colour.
 
-   Ungrouped trackers and each subject section also get **Estimated total
-   time** (hours, stacked by tracker) when any of their trackers has minutes
-   per unit. Converted trackers are marked as estimates: lighter fill and
-   "(est.)" in the legend, which estimated charts always show. A tracker keeps
+   Ungrouped trackers and each subject section also get a **Time** chart
+   (hours, stacked by every tracker that counts toward time) when some of
+   their time isn't on a unit chart already, i.e. any of them is estimated or
+   a course and there is time in the range. It is titled **Estimated total
+   time** when any of them is estimated. Estimated trackers are marked: lighter
+   fill and "(est.)" in the legend, which estimated charts always show;
+   courses are solid. A tracker keeps
    one colour across a section's charts. Archived trackers still chart while
    they have data in the range. Chart titles name the unit and bucket ("Minutes
    per week"). A subject section lists days logged per check tracker, and with
@@ -356,19 +387,27 @@ Example: *Read 20 books in 2026.*
    (area colour) and "12 / 20 lessons (60%)"; a **Finished** shelf, newest
    first, with started – finished and hours; a collapsed **Stopped** list.
    Each course has its own page (`/courses/:id`): subject and dates,
-   progress, "≈ h spent · rate/week · ~N weeks to go" (parts shown when
-   known), a units-per-week (or month) chart with running total, inline
+   progress, "≈ 27.8 h spent · ≈ 52 min per lesson · 4.1 lessons/week · ~15
+   weeks to go" (minutes per lesson rounded to whole minutes; parts other
+   than hours shown when known), a units-per-week (or month) chart with
+   running total, then **Hours per week** (or month; hours rounded to 2
+   decimals, running total) when any bucket has minutes, inline
    **Total** and **Already done**, and **Mark done** with a date (default
    today) / **Reopen** (finished) / **Resume** (stopped), plus a link to
-   Manage. Today shows a course's all-time "12 / 20" after its input.
+   Manage. On Today a course row has two inputs, `[ 1 ] lessons  [ 40 ] min`,
+   then its all-time "12 / 20". Saving either field saves both: blank lessons
+   with minutes saves 0 lessons; blank minutes with lessons saves minutes as
+   null (left out of the pace); both blank deletes the day's entry. A course
+   in a minute unit shows only its one input.
 5. **Manage.** Create and edit areas, trackers, goals, and checklist items.
    Trackers are archived; areas, goals, and checklist items are deleted (areas
    only when empty, section 7). A goal's title, target, target days, and
    deadline can be edited; to change anything else, delete it and create a new
    one. Each tracker has a subject field (suggesting the subjects already
-   used in its area) and, for quantity trackers, a "≈ [ ] min each" field. That
-   field shows when the unit isn't a minute unit, or when a value is already
-   set, so it can still be cleared after a unit is renamed. Each area's active
+   used in its area) and, for quantity trackers that aren't courses, a "≈ [ ]
+   min each" field. That field shows when the unit isn't a minute unit, or
+   when a value is already set, so it can still be cleared after a unit is
+   renamed. Each area's active
    trackers are grouped by subject like Today, with ↑ / ↓ on each tracker
    (move within its group) and on each subject heading (move the subject); a
    button that can't move is disabled, and all of them are while a move saves.
@@ -387,7 +426,7 @@ life-tracker/
 │   ├── enums.ts             allowed values for the database and request schemas
 │   ├── feelings.ts          the feelings wheel tree, colours, path checks and ordering
 │   ├── mood-area.ts         which area counts feelings
-│   ├── subjects.ts          subject grouping and order, moves, minutes-per-unit rule
+│   ├── subjects.ts          subject grouping and order, moves, time rules
 │   ├── types.ts             row types (from the Drizzle schema) and API types
 │   └── schemas.ts           Zod input schemas
 ├── server/
@@ -419,6 +458,10 @@ plain values, so they can be tested without a database.
   - `check` value must be 1. Unchecking deletes the entry, as does clicking the
     selected rating again or blanking a quantity.
   - `quantity` value must be ≥ 0.
+  - An entry's `minutes` is a finite number ≥ 0 or null, and non-null only
+    on a course (400 otherwise). A `PUT /api/entries` that omits `minutes`
+    keeps the stored value (so saving lessons never wipes the day's
+    minutes); null clears it.
   - `page_reached` must be between 0 and the book's `total_pages`.
   - Goal fields must match the goal's `type` and `source`, on create and on edit.
     A checklist's target can't be set. A tracker goal needs a quantity tracker.
@@ -448,12 +491,14 @@ plain values, so they can be tested without a database.
 - **Courses (`PATCH`/`POST /api/trackers`):** `total_units` a positive
   integer or null and `units_before` an integer ≥ 0, only on quantity
   trackers; `units_before` ≤ `total_units`, and > 0 only with a total.
-  `finished` only on a course, ≤ today and ≥ its last day with a value > 0.
+  `finished` only on a course, ≤ today and ≥ its last active day.
   `archived` and `finished` in one request must agree. Clearing the total of
   a finished course is refused with 409 (reopen first). Units done past the
   total are allowed. `GET /api/courses` lists every course (archived
-  included) with its progress, in saved order; `GET /api/courses/:id` adds
-  the chart buckets, 404 for a missing tracker or one that isn't a course.
+  included) with its progress, in saved order (its `minutesPerUnit` is the
+  measured pace, not the hidden estimate); `GET /api/courses/:id` adds the
+  chart buckets (units and minutes), 404 for a missing tracker or one that
+  isn't a course.
 - **Blank fields:** blanking a page or a required number reverts it; it never
   saves 0.
 - **Logging the last page:** setting `page_reached = total_pages` asks the user

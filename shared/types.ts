@@ -73,7 +73,10 @@ export interface DashboardData {
   goals: GoalWithProgress[];
   /** Quantity trackers, one row per bucket overlapping the range, zero-filled. Only days inside the range count. */
   trackerTotals: { trackerId: number; periodStart: DateStr; total: number }[];
-  /** Time in minutes for trackers that count toward time (shared/subjects.ts `minutesFactor`), bucketed like `trackerTotals`. */
+  /**
+   * Time in minutes, summed per bucket from each entry's `entryMinutes` (shared/subjects.ts), bucketed and zero-filled
+   * like `trackerTotals`. Rows only for trackers that `countsTowardTime` (course, minutes factor, or any logged minutes).
+   */
   trackerMinutes: { trackerId: number; periodStart: DateStr; minutes: number }[];
   /** Days logged per check tracker within the range; trackers with none are left out. */
   checkDays: { trackerId: number; days: number }[];

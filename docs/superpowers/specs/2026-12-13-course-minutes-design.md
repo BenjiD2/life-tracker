@@ -1,7 +1,7 @@
 # Course Minutes — Design
 
 **Date:** 2026-12-13
-**Status:** Approved 2026-12-13.
+**Status:** Approved 2026-12-13. Implemented and folded into `2026-10-31-life-tracker-design.md` 2026-12-13; that spec is the authority.
 
 ## Why
 
