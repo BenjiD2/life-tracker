@@ -138,7 +138,9 @@ value × minutes factor` on that course's entries whose `minutes` is null
 (a course in a minute unit copies `value`; one with no time rule copies
 nothing). Days that already have minutes (a course turned back, then
 converted again) keep them. Copied days are indistinguishable from logged
-ones. Clearing the total leaves `minutes` on entries.
+ones. From then on, a course in a minute unit stores `minutes = value` on
+every save (any `minutes` sent is overridden), so editing a copied day
+never keeps stale minutes. Clearing the total leaves `minutes` on entries.
 
 `finished` marks a course done. **A finished course is always archived**: the
 server sets `archived` when `finished` is set, clears both when `finished` is
@@ -183,7 +185,8 @@ tracker.
 ### Derived values (calculated when needed, never stored)
 
 - **Area active day:** a date counts as active for an area if any of the area's
-  trackers has an entry on that date with a non-zero value or `minutes` > 0
+  trackers has an entry on that date with a value > 0 or `minutes` > 0
+  (`isActiveEntry`; values are never negative)
   (logging `0` minutes is not activity; a course day of 0 lessons and 40
   minutes is). The same rule makes a day active for tracker-scoped goals and a
   course's dates. No separate "worked out" checkbox. Books aren't linked to
@@ -222,7 +225,7 @@ tracker.
   *started* / *last logged* = first / last active day (value > 0 or minutes
   > 0); *time spent* = Σ each entry's time (below; `units_before` adds no
   time); *minutes per lesson* (the measured pace, returned as the course's
-  `minutesPerUnit` in place of the hidden estimate) = Σ minutes ÷ Σ units over
+  `measuredMinutesPerUnit`, apart from the hidden estimate) = Σ minutes ÷ Σ units over
   entries that have minutes (a 0-lesson day with minutes counts; a
   lessons-only day is left out of both), null when those hold no units;
   *rate* = units logged in the 28 days
@@ -351,7 +354,7 @@ Example: *Read 20 books in 2026.*
    Ungrouped trackers and each subject section also get a **Time** chart
    (hours, stacked by every tracker that counts toward time) when some of
    their time isn't on a unit chart already, i.e. any of them is estimated or
-   a course and there is time in the range. It is titled **Estimated total
+   a course not in a minute unit, and there is time in the range. It is titled **Estimated total
    time** when any of them is estimated. Estimated trackers are marked: lighter
    fill and "(est.)" in the legend, which estimated charts always show;
    courses are solid. A tracker keeps
@@ -458,10 +461,11 @@ plain values, so they can be tested without a database.
   - `check` value must be 1. Unchecking deletes the entry, as does clicking the
     selected rating again or blanking a quantity.
   - `quantity` value must be ≥ 0.
-  - An entry's `minutes` is a finite number ≥ 0 or null, and non-null only
-    on a course (400 otherwise). A `PUT /api/entries` that omits `minutes`
-    keeps the stored value (so saving lessons never wipes the day's
-    minutes); null clears it.
+  - An entry's `minutes` is a finite number ≥ 0 or null. A `PUT
+    /api/entries` may carry the `minutes` key (null included) only for a
+    course (400 otherwise). One that omits `minutes` keeps the stored value
+    (so saving lessons never wipes the day's minutes); null clears it. A
+    course in a minute unit always stores `minutes = value`, whatever is sent.
   - `page_reached` must be between 0 and the book's `total_pages`.
   - Goal fields must match the goal's `type` and `source`, on create and on edit.
     A checklist's target can't be set. A tracker goal needs a quantity tracker.
@@ -495,8 +499,8 @@ plain values, so they can be tested without a database.
   `archived` and `finished` in one request must agree. Clearing the total of
   a finished course is refused with 409 (reopen first). Units done past the
   total are allowed. `GET /api/courses` lists every course (archived
-  included) with its progress, in saved order (its `minutesPerUnit` is the
-  measured pace, not the hidden estimate); `GET /api/courses/:id` adds the
+  included) with its progress, in saved order (`measuredMinutesPerUnit` is
+  the measured pace; `minutesPerUnit` stays the hidden estimate); `GET /api/courses/:id` adds the
   chart buckets (units and minutes), 404 for a missing tracker or one that
   isn't a course.
 - **Blank fields:** blanking a page or a required number reverts it; it never

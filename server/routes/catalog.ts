@@ -120,6 +120,7 @@ export function catalogRoutes(db: Db, today: () => DateStr) {
       const id = paramId(c);
       const tracker = id === null ? undefined : db.select().from(trackers).where(eq(trackers.id, id)).get();
       if (!tracker) return fail(c, 404, 'Tracker not found');
+      // The latest active day: the SQL form of `isActiveEntry` (shared/subjects.ts); keep the two in step.
       const checked = coursePatch(tracker, c.req.valid('json'), today(), () =>
         db.select({ last: max(entries.date) }).from(entries)
           .where(and(eq(entries.trackerId, tracker.id), or(gt(entries.value, 0), gt(entries.minutes, 0)))).get()?.last ?? null);

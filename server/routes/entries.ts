@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { dateQuery, entryInput, entryKey } from '../../shared/schemas';
-import { isCourse } from '../../shared/subjects';
+import { isCourse, isMinuteUnit } from '../../shared/subjects';
 import type { Kind } from '../../shared/types';
 import type { Db } from '../db/client';
 import { entries, trackers } from '../db/schema';
@@ -30,12 +30,17 @@ export function entryRoutes(db: Db) {
       if (!tracker) return fail(c, 404, 'Tracker not found');
       const error = valueError(tracker.kind, input.value);
       if (error) return fail(c, 400, error);
-      if (input.minutes != null && !isCourse(tracker)) return fail(c, 400, 'Minutes only apply to courses');
+      const course = isCourse(tracker);
+      // The key at all, null included: a null would clear minutes left from when the tracker was a course.
+      if (input.minutes !== undefined && !course) return fail(c, 400, 'Minutes only apply to courses');
+      // A course in a minute unit: its value is its minutes, always (overriding any `minutes` sent), so an edited
+      // day (copied by Make course…) never keeps stale minutes.
+      const minutes = course && isMinuteUnit(tracker.unit) ? input.value : input.minutes;
       const values = {
-        trackerId: input.trackerId, date: input.date, value: input.value, note: input.note ?? null, minutes: input.minutes ?? null,
+        trackerId: input.trackerId, date: input.date, value: input.value, note: input.note ?? null, minutes: minutes ?? null,
       };
       // Saving lessons alone must not wipe the day's minutes: only a request that names `minutes` changes them.
-      const set = { value: values.value, note: values.note, ...(input.minutes !== undefined && { minutes: values.minutes }) };
+      const set = { value: values.value, note: values.note, ...(minutes !== undefined && { minutes: values.minutes }) };
       const row = db
         .insert(entries)
         .values(values)

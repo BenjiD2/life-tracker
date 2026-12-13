@@ -5,7 +5,7 @@ import type { Area, CourseDetail } from '../../../shared/types';
 import * as api from '../api';
 import { StackedBars } from '../components/Charts';
 import { InlineText } from '../components/InlineText';
-import { formatMonth, formatNumber, formatShort, unitWord } from '../format';
+import { formatMonth, formatNumber, formatShort, hours, unitWord } from '../format';
 import { useAttempt } from '../useAttempt';
 import { ProgressBar, progressLine } from './Courses';
 
@@ -34,7 +34,7 @@ export function Course() {
   const perWeek = c.bucket === 'week';
   const pace = [
     `≈ ${formatNumber(c.minutesSpent / 60)} h spent`,
-    c.minutesPerUnit !== null && `≈ ${Math.round(c.minutesPerUnit)} min per ${unitWord(c.unit, 1)}`,
+    c.measuredMinutesPerUnit !== null && `≈ ${Math.round(c.measuredMinutesPerUnit)} min per ${unitWord(c.unit, 1)}`,
     c.ratePerWeek > 0 && `${formatNumber(c.ratePerWeek)} ${unitWord(c.unit, c.ratePerWeek)}/week`,
     c.weeksToGo !== null && `~${c.weeksToGo} ${c.weeksToGo === 1 ? 'week' : 'weeks'} to go`,
   ].filter(Boolean).join(' · ');
@@ -70,7 +70,7 @@ export function Course() {
           <div>
             <div className="chart-title">{`Hours per ${perWeek ? 'week' : 'month'}`}</div>
             <StackedBars
-              data={c.perBucket.map((b) => ({ x: b.periodStart, hours: Math.round(b.minutes / 0.6) / 100 }))}
+              data={c.perBucket.map((b) => ({ x: b.periodStart, hours: hours(b.minutes) }))}
               series={[{ key: 'hours', label: c.name, color }]}
               unit="h"
               decimals

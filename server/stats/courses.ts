@@ -1,5 +1,5 @@
 import { addDays, periodBounds } from '../../shared/dates';
-import { entryMinutes } from '../../shared/subjects';
+import { entryMinutes, isActiveEntry } from '../../shared/subjects';
 import type { CourseDetail, CourseStats, DateStr, Tracker } from '../../shared/types';
 import { bucketFor, bucketStarts } from './buckets';
 
@@ -14,7 +14,7 @@ const RATE_DAYS = 28;
 export function courseStats(course: CourseRule, entries: DayValue[], today: DateStr): CourseStats {
   const logged = entries.reduce((sum, e) => sum + e.value, 0);
   const unitsDone = course.unitsBefore + logged;
-  const days = entries.filter((e) => e.value > 0 || (e.minutes ?? 0) > 0).map((e) => e.date).sort();
+  const days = entries.filter(isActiveEntry).map((e) => e.date).sort();
   const minutesSpent = entries.reduce((sum, e) => sum + entryMinutes(course, e), 0); // unitsBefore has no known time
   // Pace from days that logged minutes only, so a lessons-only day can't drag it down.
   const timed = entries.filter((e) => e.minutes !== null);
@@ -32,7 +32,7 @@ export function courseStats(course: CourseRule, entries: DayValue[], today: Date
     started: days[0] ?? null,
     lastLogged: days.at(-1) ?? null,
     minutesSpent,
-    minutesPerUnit: timedUnits > 0 ? timedMinutes / timedUnits : null,
+    measuredMinutesPerUnit: timedUnits > 0 ? timedMinutes / timedUnits : null,
     ratePerWeek,
     weeksToGo: !course.archived && ratePerWeek > 0 && remaining > 0 ? Math.ceil(remaining / ratePerWeek) : null,
   };

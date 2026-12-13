@@ -1,13 +1,11 @@
 import { asc, eq } from 'drizzle-orm';
 import { Hono } from 'hono';
-import type { CourseDetail, CourseSummary, DateStr, Tracker } from '../../shared/types';
+import { isCourse } from '../../shared/subjects';
+import type { CourseDetail, CourseSummary, DateStr } from '../../shared/types';
 import type { Db } from '../db/client';
 import { entries, trackers } from '../db/schema';
 import { courseBuckets, courseStats } from '../stats/courses';
 import { fail, paramId } from './http';
-
-type Course = Tracker & { totalUnits: number };
-const isCourse = (t: Tracker): t is Course => t.kind === 'quantity' && t.totalUnits !== null;
 
 /** Courses: quantity trackers with a total. Their entries are ordinary entries; this only reads them. */
 export function courseRoutes(db: Db, today: () => DateStr) {

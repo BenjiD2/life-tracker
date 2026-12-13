@@ -1,7 +1,7 @@
 import { addDays, daysBetween } from '../../../shared/dates';
-import { isCourse, isEstimated, minutesBySubject, type SubjectGroup } from '../../../shared/subjects';
+import { isCourse, isEstimated, isMinuteUnit, minutesBySubject, type SubjectGroup } from '../../../shared/subjects';
 import type { DashboardData, Tracker } from '../../../shared/types';
-import { formatMonth, formatShort } from '../format';
+import { formatMonth, formatShort, hours } from '../format';
 import type { Row } from './runningTotal';
 import { SLOTS, StackedBars, TrendLines, type Series } from './Charts';
 
@@ -15,8 +15,10 @@ export interface BarSpec {
 }
 
 const ESTIMATED_OPACITY = 0.55;
-const hours = (minutes: number) => Math.round(minutes / 0.6) / 100; // two decimals, so a few minutes isn't 0
 const unitKey = (t: Tracker) => t.unit?.trim().toLowerCase() ?? '';
+/** A time chart's title: "Time …", or `estimatedLabel …` when any estimate is in it. */
+const timeTitle = (estimated: boolean, rest: string, estimatedLabel = 'Estimated time') =>
+  `${estimated ? estimatedLabel : 'Time'} ${rest}`;
 const capitalise = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const hasAny = (spec: BarSpec) => spec.rows.some((r) => spec.series.some((s) => Number(r[s.key]) > 0));
 
@@ -63,11 +65,11 @@ export function quantityCharts(trackers: Tracker[], data: DashboardData): BarSpe
   const timed = trackers.filter((t) => data.trackerMinutes.some((w) => w.trackerId === t.id));
   // Decided on raw minutes: a few minutes a bucket rounds to 0.0 h but is still time.
   const anyTime = data.trackerMinutes.some((w) => w.minutes > 0 && timed.some((t) => t.id === w.trackerId));
-  // Only worth a chart when some time isn't already on a unit chart: an estimate's or a course's.
+  // Only worth a chart when some time isn't already on a unit chart: an estimate's, or a course's not in a minute unit.
   const anyEstimated = timed.some(isEstimated);
-  if (anyTime && (anyEstimated || timed.some(isCourse))) {
+  if (anyTime && (anyEstimated || timed.some((t) => isCourse(t) && !isMinuteUnit(t.unit)))) {
     specs.push({
-      title: `${anyEstimated ? 'Estimated total time' : 'Time'} per ${data.bucket} (hours)`,
+      title: timeTitle(anyEstimated, `per ${data.bucket} (hours)`, 'Estimated total time'),
       unit: 'h',
       decimals: true,
       series: timed.map((t) => {
@@ -93,7 +95,7 @@ export function subjectTimeChart(groups: SubjectGroup<Tracker>[], data: Dashboar
   const stacks = minutesBySubject(groups, data.trackerMinutes);
   if (stacks.length < 2) return null;
   return {
-    title: `${groups.some((g) => g.trackers.some(isEstimated)) ? 'Estimated time' : 'Time'} by subject per ${data.bucket} (hours)`,
+    title: timeTitle(groups.some((g) => g.trackers.some(isEstimated)), `by subject per ${data.bucket} (hours)`),
     unit: 'h',
     decimals: true,
     series: stacks.map((g, i) => ({ key: `s${i}`, label: g.label ?? 'No subject', color: SLOTS[i % SLOTS.length] })),

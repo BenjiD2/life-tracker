@@ -47,9 +47,10 @@ export interface CourseStats {
   minutesSpent: number;
   /**
    * Measured pace: Σ minutes ÷ Σ units over entries that have minutes; null when those hold no units.
-   * Shadows the tracker's own (hidden, ignored) `minutesPerUnit` estimate in CourseSummary / CourseDetail.
+   * Named apart from the tracker's own (hidden, ignored) `minutesPerUnit` estimate, which CourseSummary /
+   * CourseDetail also carry.
    */
-  minutesPerUnit: number | null;
+  measuredMinutesPerUnit: number | null;
   /** Units per week over the 28 days ending today. */
   ratePerWeek: number;
   /** Weeks left at the recent rate, rounded up; null when archived, not moving, or complete. */

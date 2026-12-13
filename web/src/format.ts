@@ -1,6 +1,9 @@
 import { formatDate } from '../../shared/dates';
 import type { DateStr } from '../../shared/types';
 
+/** Minutes as hours to two decimals, so a few minutes isn't 0. */
+export const hours = (minutes: number) => Math.round(minutes / 0.6) / 100;
+
 export const formatNumber = (n: number) => n.toLocaleString(undefined, { maximumFractionDigits: 1 });
 
 /** 'Sat, Oct 31' */

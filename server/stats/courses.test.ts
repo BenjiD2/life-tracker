@@ -7,7 +7,7 @@ const c: CourseRule = { kind: 'quantity', unit: 'Lesson', minutesPerUnit: 45, to
 describe('courseStats', () => {
   it('no entries: unitsDone = unitsBefore, started null, rate 0, weeksToGo null, minutes 0', () => {
     expect(courseStats(c, [], today)).toEqual({
-      unitsDone: 5, percent: 5, started: null, lastLogged: null, minutesSpent: 0, minutesPerUnit: null, ratePerWeek: 0, weeksToGo: null,
+      unitsDone: 5, percent: 5, started: null, lastLogged: null, minutesSpent: 0, measuredMinutesPerUnit: null, ratePerWeek: 0, weeksToGo: null,
     });
   });
 
@@ -43,16 +43,16 @@ describe('courseStats', () => {
 
   it('time is logged minutes, never the estimate: a minutes-only day counts, pace null without lessons', () => {
     const s = courseStats(c, [{ date: '2026-10-10', value: 0, minutes: 40 }, { date: '2026-10-11', value: 2, minutes: null }], today);
-    expect(s).toMatchObject({ minutesSpent: 40, minutesPerUnit: null });
+    expect(s).toMatchObject({ minutesSpent: 40, measuredMinutesPerUnit: null });
   });
 
-  it('minutesPerUnit counts only days with minutes: a 0-lesson day adds time, a lessons-only day is left out', () => {
+  it('measuredMinutesPerUnit counts only days with minutes: a 0-lesson day adds time, a lessons-only day is left out', () => {
     const s = courseStats(c, [
       { date: '2026-10-10', value: 2, minutes: 100 },
       { date: '2026-10-11', value: 0, minutes: 30 },
       { date: '2026-10-12', value: 3, minutes: null },
     ], today);
-    expect(s).toMatchObject({ minutesSpent: 130, minutesPerUnit: 65 });
+    expect(s).toMatchObject({ minutesSpent: 130, measuredMinutesPerUnit: 65 });
   });
 
   it('a minute-unit course: a value without minutes is its time', () => {

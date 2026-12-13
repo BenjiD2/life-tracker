@@ -29,7 +29,7 @@ export function TrackerInput({ tracker, entry, onSave, onClear, error, progress 
             onChange={(e) => (e.target.checked ? onSave(1, note) : onClear())}
           />
         )}
-        {tracker.kind === 'quantity' && isCourse(tracker) && !isMinuteUnit(tracker.unit) ? (
+        {isCourse(tracker) && !isMinuteUnit(tracker.unit) ? (
           <CourseDayFields tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />
         ) : tracker.kind === 'quantity' && <QuantityField id={`t${tracker.id}`} tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />}
         {progress && <span className="muted" title="Course progress, all time">{progress}</span>}

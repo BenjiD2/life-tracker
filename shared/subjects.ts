@@ -22,7 +22,15 @@ export function minutesFactor(t: TimeRule): number | null {
 /** A time rule plus what makes a tracker a course. */
 export type CourseTimeRule = TimeRule & Pick<Tracker, 'totalUnits'>;
 
-export const isCourse = (t: Pick<Tracker, 'kind' | 'totalUnits'>) => t.kind === 'quantity' && t.totalUnits !== null;
+export const isCourse = <T extends Pick<Tracker, 'kind' | 'totalUnits'>>(t: T): t is T & { totalUnits: number } =>
+  t.kind === 'quantity' && t.totalUnits !== null;
+
+/**
+ * An entry that counts as activity: a value above 0 or logged minutes above 0, so "0 minutes of tennis" isn't.
+ * Values are never negative (spec §7), so `> 0` and `!== 0` agree. The SQL in `PATCH /trackers/:id`
+ * (server/routes/catalog.ts) mirrors this rule.
+ */
+export const isActiveEntry = (e: { value: number; minutes?: number | null }) => e.value > 0 || (e.minutes ?? 0) > 0;
 
 /**
  * Minutes an entry is worth: its logged minutes when set; else a course's 0 (its value if in a minute unit), since a

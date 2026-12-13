@@ -37,6 +37,8 @@ describe('quantityCharts time chart', () => {
   });
   it('minute trackers alone get no time chart (their unit chart already shows time)', () =>
     expect(timeChart([tracker(1, { unit: 'minutes' })], { 1: 30 })).toBeUndefined());
+  it('a course in a minute unit alone gets no time chart (its unit chart already shows its time)', () =>
+    expect(timeChart([tracker(1, { unit: 'minutes', totalUnits: 600 })], { 1: 30 })).toBeUndefined());
   it('no time logged, no chart', () => expect(timeChart([tracker(1, { totalUnits: 20 })], { 1: 0 })).toBeUndefined());
 });
 

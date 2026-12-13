@@ -2,7 +2,7 @@ import { Fragment, useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
 import type { GoalInput } from '../../../shared/schemas';
 import {
-  canMoveSubject, canMoveTracker, groupBySubject, isMinuteUnit, moveSubject, moveTracker, type Direction,
+  canMoveSubject, canMoveTracker, groupBySubject, isCourse, isMinuteUnit, moveSubject, moveTracker, type Direction,
 } from '../../../shared/subjects';
 import type { Area, GoalSource, GoalWithProgress, Kind, Period, Tracker } from '../../../shared/types';
 import * as api from '../api';
@@ -126,7 +126,7 @@ function TrackersSection({ areas, trackers, refresh }: { areas: Area[]; trackers
           onSave={(v) => attempt(`t${t.id}`, () => api.updateTracker(t.id, { unit: v.trim() || null }))} />
       )}
       {/* A course's time is its logged minutes: its estimate is kept, hidden, for if it's turned back. */}
-      {t.kind === 'quantity' && t.totalUnits === null && showMinutesPerUnit(t.unit, t.minutesPerUnit) && (
+      {t.kind === 'quantity' && !isCourse(t) && showMinutesPerUnit(t.unit, t.minutesPerUnit) && (
         <label className="row muted" title="Estimated minutes per unit, for estimated total time">≈
           <InlineText type="number" label={`Estimated minutes per unit of ${t.name}`} width="4.5rem" placeholder="—"
             value={t.minutesPerUnit === null ? '' : String(t.minutesPerUnit)}
@@ -267,7 +267,7 @@ function CourseFields({ tracker: t, attempt }: { tracker: Tracker; attempt: Atte
   const [before, setBefore] = useState('0');
   const key = `t${t.id}`;
 
-  if (t.totalUnits !== null)
+  if (isCourse(t))
     return (
       <span className="row muted">Course:
         <InlineText type="number" label={`Total units of ${t.name}`} width="4.5rem" min={1} value={String(t.totalUnits)}

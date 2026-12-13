@@ -50,7 +50,7 @@ export const entryInput = z.object({
   date: dateStr,
   value: z.number().finite(),
   note: z.string().nullish(),
-  /** Courses only: real minutes spent. Omitted keeps the stored value; null clears it. */
+  /** Courses only (the key at all, null included): real minutes spent. Omitted keeps the stored value; null clears it. A course in a minute unit stores its value instead. */
   minutes: z.number().finite().min(0, 'must be 0 or more').nullable().optional(),
 });
 export const entryKey = z.object({ trackerId: z.coerce.number().int().positive(), date: dateStr });

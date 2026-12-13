@@ -4,8 +4,8 @@ import { activeDates, countInRange, datesInRange, periodStreak } from './streaks
 describe('activeDates', () => {
   it('counts a day once when several trackers logged it, and ignores other trackers', () => {
     expect(activeDates([
-      { trackerId: 1, date: '2026-10-01' }, { trackerId: 2, date: '2026-10-01' },
-      { trackerId: 3, date: '2026-10-02' },
+      { trackerId: 1, date: '2026-10-01', value: 1 }, { trackerId: 2, date: '2026-10-01', value: 1 },
+      { trackerId: 3, date: '2026-10-02', value: 1 },
     ], new Set([1, 2]))).toEqual(new Set(['2026-10-01']));
   });
 });
