@@ -11,3 +11,9 @@ export const formatMonth = (d: DateStr) => `${formatDate(d, { month: 'short' })}
 
 /** 'Oct 12' for axis ticks. */
 export const formatShort = (d: DateStr) => formatDate(d, { month: 'short', day: 'numeric' });
+
+/** A tracker's unit as a word for `n` of it: 'Lesson', 37 → 'lessons'. No unit reads as 'units'. */
+export function unitWord(unit: string | null, n: number): string {
+  const word = (unit ?? 'unit').trim().toLowerCase();
+  return n === 1 || word.endsWith('s') ? word : `${word}s`;
+}
