@@ -34,6 +34,26 @@ export type FeelingLog = { id: number; date: DateStr; path: string[] };
 export type BookWithPage = Book & { currentPage: number };
 export type GoalWithProgress = Goal & { items: GoalItem[]; progress: GoalProgress };
 
+/** A course's progress, calculated from its entries (server/stats/courses.ts), never stored. */
+export interface CourseStats {
+  /** unitsBefore + every unit logged. */
+  unitsDone: number;
+  /** Whole percent of totalUnits; may pass 100. */
+  percent: number;
+  /** First and last days with a value > 0; null with none. */
+  started: DateStr | null;
+  lastLogged: DateStr | null;
+  /** Logged units × minutes per unit; null when the tracker doesn't count toward time. */
+  minutesSpent: number | null;
+  /** Units per week over the 28 days ending today. */
+  ratePerWeek: number;
+  /** Weeks left at the recent rate, rounded up; null when archived, not moving, or complete. */
+  weeksToGo: number | null;
+}
+/** A tracker with a total, plus its progress. */
+export type CourseSummary = Tracker & CourseStats & { totalUnits: number };
+export type CourseDetail = CourseSummary & { bucket: Period; perBucket: { periodStart: DateStr; units: number }[] };
+
 /** Everything on the dashboard for the range [from, to]. Goals always show their current progress. */
 export interface DashboardData {
   today: DateStr;
