@@ -38,7 +38,7 @@ export type GoalWithProgress = Goal & { items: GoalItem[]; progress: GoalProgres
 export interface CourseStats {
   /** unitsBefore + every unit logged. */
   unitsDone: number;
-  /** Whole percent of totalUnits; may pass 100. */
+  /** Whole percent of totalUnits, rounded down (100 only when complete); may pass 100. */
   percent: number;
   /** First and last days with a value > 0; null with none. */
   started: DateStr | null;

@@ -262,11 +262,18 @@ describe('courses on trackers', () => {
     expect((await patch({ finished: '2026-10-14', archived: false })).status).toBe(400);
   });
 
-  it('clearing totalUnits on a finished course → 409; on an active one → plain tracker with unitsBefore 0', async () => {
+  it('clearing totalUnits on a finished course → 409; on an active one → plain tracker', async () => {
     const { patch } = await course();
     await patch({ totalUnits: 100, unitsBefore: 5, finished: '2026-10-14' });
     expect((await patch({ totalUnits: null })).status).toBe(409);
     await patch({ finished: null });
-    expect((await patch({ totalUnits: null })).body).toMatchObject({ totalUnits: null, unitsBefore: 0 });
+    expect((await patch({ totalUnits: null })).body).toMatchObject({ totalUnits: null });
+  });
+
+  it('clearing totalUnits keeps unitsBefore, so setting a total again restores the course', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100, unitsBefore: 5 });
+    await patch({ totalUnits: null });
+    expect((await patch({ totalUnits: 100 })).body).toMatchObject({ totalUnits: 100, unitsBefore: 5 });
   });
 });

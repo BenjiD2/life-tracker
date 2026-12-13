@@ -32,10 +32,11 @@ function coursePatch(tracker: Tracker, patch: TrackerPatch, today: DateStr, last
   if (patch.totalUnits === null) {
     if (tracker.finished !== null && patch.finished !== null)
       return { status: 409, error: `${tracker.name} is finished; reopen it before clearing its total` };
-    set.unitsBefore = 0; // no longer a course
   }
   const totalUnits = set.totalUnits !== undefined ? set.totalUnits : tracker.totalUnits;
-  const error = unitsError(totalUnits, set.unitsBefore ?? tracker.unitsBefore);
+  // A plain tracker keeps its stored unitsBefore (dormant), so restoring the total restores the course;
+  // only a request that sets unitsBefore itself needs a total.
+  const error = unitsError(totalUnits, set.unitsBefore ?? (totalUnits === null ? 0 : tracker.unitsBefore));
   if (error) return { status: 400, error };
 
   if (patch.finished) {

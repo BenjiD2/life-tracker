@@ -11,9 +11,9 @@ describe('courseStats', () => {
     });
   });
 
-  it('sums entries, rounds percent, minutes exclude unitsBefore', () => {
+  it('sums entries, percent rounds down, minutes exclude unitsBefore', () => {
     const s = courseStats({ ...c, totalUnits: 30 }, [{ date: '2026-10-01', value: 2 }, { date: '2026-10-14', value: 1 }], today);
-    expect(s).toMatchObject({ unitsDone: 8, percent: 27, minutesSpent: 135 });
+    expect(s).toMatchObject({ unitsDone: 8, percent: 26, minutesSpent: 135 });
   });
 
   it('0-value entries set neither started nor lastLogged', () => {
@@ -26,6 +26,10 @@ describe('courseStats', () => {
     const s = courseStats(c, [{ date: '2026-09-17', value: 10 }, { date: '2026-09-18', value: 6 }, { date: '2026-10-15', value: 2 }], today);
     expect(s.ratePerWeek).toBe(2);
     expect(s.weeksToGo).toBe(39); // remaining 100 − 23 = 77; 77 / 2 → 39
+  });
+
+  it('percent rounds down, so 100% only once the course is complete', () => {
+    expect(courseStats({ ...c, totalUnits: 200, unitsBefore: 199 }, [], today).percent).toBe(99);
   });
 
   it('over 100%: percent above 100, weeksToGo null', () => {

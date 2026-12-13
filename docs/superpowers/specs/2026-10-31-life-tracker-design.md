@@ -126,7 +126,7 @@ its units and time count toward its subject, area heatmap, charts and goals
 exactly like any tracker's. `units_before` is how many were done before
 tracking began. Setting a total ("Make course…" in Manage) converts a tracker
 with its history; clearing it turns the course back into a plain tracker
-(and resets `units_before` to 0).
+(its `units_before` is kept, unused, so setting a total again restores it).
 
 `finished` marks a course done. **A finished course is always archived**: the
 server sets `archived` when `finished` is set, clears both when `finished` is
@@ -204,7 +204,7 @@ tracker.
   never hides logged reading.
 - **Course progress** (`server/stats/courses.ts`), over the course's full
   history: *units done* = `units_before` + sum of its entries; *percent* =
-  units done ÷ `total_units`, whole, and may pass 100 (bars cap at 100%);
+  units done ÷ `total_units`, rounded down (so 100% means complete), and may pass 100 (bars cap at 100%);
   *started* / *last logged* = first / last day with a value > 0; *time spent*
   = logged units × minutes factor (null when the tracker doesn't count toward
   time; `units_before` adds no time); *rate* = units logged in the 28 days

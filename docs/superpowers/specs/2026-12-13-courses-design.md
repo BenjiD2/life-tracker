@@ -93,7 +93,8 @@ finished-but-active. Archiving an active course leaves `finished` null
 For a course, over its full history:
 
 - **Units done** = `units_before` + sum of its entries' `value`.
-- **% complete** = units done ÷ `total_units`, shown rounded to a whole %.
+- **% complete** = units done ÷ `total_units`, rounded down to a whole %
+  (review fix: 199/200 shows 99%, so 100% means complete).
   The bar caps at 100%; the numbers don't ("103 / 100").
 - **Started** = date of its earliest entry with value > 0; none if no entries.
 - **Time spent** = sum of each entry's time in minutes (the existing rule in
@@ -161,7 +162,8 @@ For a course, over its full history:
   and saving sets `totalUnits` (and `unitsBefore`). Nothing moves: same
   tracker, same entries, so its logged history counts toward the % at once.
   A course shows those two fields, editable, and a link to its course page;
-  clearing the total turns it back into a plain tracker (refused with 409
+  clearing the total turns it back into a plain tracker, keeping its
+  already-done number for if the total is set again (review fix; refused with 409
   while finished). None of the user's trackers is archived today, so all five
   existing courses can be given a total there.
 - **Today:** a course's row shows a small "37 / 100" beside its input

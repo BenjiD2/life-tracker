@@ -24,7 +24,7 @@ export function courseStats(course: CourseRule, entries: DayValue[], today: Date
 
   return {
     unitsDone,
-    percent: Math.round((unitsDone / course.totalUnits) * 100),
+    percent: Math.floor((unitsDone / course.totalUnits) * 100), // down, so 100% means complete
     started: days[0] ?? null,
     lastLogged: days.at(-1) ?? null,
     minutesSpent: factor === null ? null : logged * factor, // unitsBefore has no known time
