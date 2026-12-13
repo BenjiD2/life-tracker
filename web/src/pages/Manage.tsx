@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useState, type FormEvent } from 'react';
+import { Link } from 'react-router-dom';
 import type { GoalInput } from '../../../shared/schemas';
 import {
   canMoveSubject, canMoveTracker, groupBySubject, isMinuteUnit, moveSubject, moveTracker, type Direction,
@@ -132,6 +133,7 @@ function TrackersSection({ areas, trackers, refresh }: { areas: Area[]; trackers
           min each
         </label>
       )}
+      {t.kind === 'quantity' && <CourseFields tracker={t} attempt={attempt} />}
       {moveButtons(t.name, (d) => canMoveTracker(trackers, t.id, d), (d) => moveTracker(trackers, t.id, d))}
       <button type="button"
         onClick={() => attempt(`t${t.id}`, () => api.updateTracker(t.id, { archived: !t.archived }))}>
@@ -252,6 +254,48 @@ function toGoalInput(f: GoalForm, fallbackAreaId: number): GoalInput {
     case 'tracker': return { ...completion, source: 'tracker', target: Number(f.target), sourceTrackerId: Number(f.sourceTrackerId) };
     case 'checklist': return { ...completion, source: 'checklist' };
   }
+}
+
+/**
+ * A quantity tracker's course settings. A plain tracker shows "Make course…", which asks for the total and how many
+ * were done before tracking; a course shows both, editable, and a link to its page. Blanking the total turns it back.
+ */
+function CourseFields({ tracker: t, attempt }: { tracker: Tracker; attempt: Attempt }) {
+  const [open, setOpen] = useState(false);
+  const [total, setTotal] = useState('');
+  const [before, setBefore] = useState('0');
+  const key = `t${t.id}`;
+
+  if (t.totalUnits !== null)
+    return (
+      <span className="row muted">Course:
+        <InlineText type="number" label={`Total units of ${t.name}`} width="4.5rem" min={1} value={String(t.totalUnits)}
+          onSave={(v) => attempt(key, () => api.updateTracker(t.id, { totalUnits: v.trim() ? Number(v) : null }))} />
+        total,
+        <InlineText type="number" label={`Units of ${t.name} already done`} width="4rem" min={0} required value={String(t.unitsBefore)}
+          onSave={(v) => attempt(key, () => api.updateTracker(t.id, { unitsBefore: Number(v) }))} />
+        already done
+        <Link to={`/courses/${t.id}`}>View course</Link>
+      </span>
+    );
+  if (!open) return <button type="button" onClick={() => setOpen(true)}>Make course…</button>;
+  const save = (e: FormEvent) => {
+    e.preventDefault();
+    attempt(key, async () => {
+      await api.updateTracker(t.id, { totalUnits: Number(total), unitsBefore: Number(before || 0) });
+      setOpen(false);
+    });
+  };
+  return (
+    <form className="row" onSubmit={save}>
+      <input type="number" aria-label={`Total units of ${t.name}`} placeholder="total" min={1} required style={{ width: '5rem' }}
+        value={total} onChange={(e) => setTotal(e.target.value)} />
+      <input type="number" aria-label={`Units of ${t.name} already done`} placeholder="already done" title="Done before you started tracking" min={0}
+        style={{ width: '7rem' }} value={before} onChange={(e) => setBefore(e.target.value)} />
+      <button type="submit" className="primary">Save</button>
+      <button type="button" className="link" onClick={() => setOpen(false)}>Cancel</button>
+    </form>
+  );
 }
 
 function GoalsSection({ areas, trackers, goals, refresh }: {

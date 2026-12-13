@@ -7,10 +7,12 @@ interface Props {
   onSave: (value: number, note: string | null) => void;
   onClear: () => void;
   error?: string;
+  /** A course's progress, shown after the input ("12 / 20"). */
+  progress?: string;
 }
 
 /** The input a tracker's kind calls for (spec §3): checkbox, number with unit, or 1–5 buttons. */
-export function TrackerInput({ tracker, entry, onSave, onClear, error }: Props) {
+export function TrackerInput({ tracker, entry, onSave, onClear, error, progress }: Props) {
   const note = entry?.note ?? null;
   return (
     <div className="tracker">
@@ -25,6 +27,7 @@ export function TrackerInput({ tracker, entry, onSave, onClear, error }: Props) 
           />
         )}
         {tracker.kind === 'quantity' && <QuantityField id={`t${tracker.id}`} tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />}
+        {progress && <span className="muted" title="Course progress, all time">{progress}</span>}
         {tracker.kind === 'rating' && (
           <div className="rating" role="group" aria-label={tracker.name}>
             {[1, 2, 3, 4, 5].map((n) => (
@@ -47,7 +50,7 @@ export function TrackerInput({ tracker, entry, onSave, onClear, error }: Props) 
   );
 }
 
-function QuantityField({ id, tracker, entry, onSave, onClear }: Omit<Props, 'error'> & { id: string }) {
+function QuantityField({ id, tracker, entry, onSave, onClear }: Omit<Props, 'error' | 'progress'> & { id: string }) {
   return (
     <span className="quantity">
       <InlineText

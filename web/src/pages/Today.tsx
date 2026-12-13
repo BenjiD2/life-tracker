@@ -3,13 +3,13 @@ import { isBooksArea } from '../../../shared/books-area';
 import { isMoodArea } from '../../../shared/mood-area';
 import { addDays, todayLocal } from '../../../shared/dates';
 import { groupBySubject } from '../../../shared/subjects';
-import type { Area, BookWithPage, DateStr, Entry, FeelingLog, GoalWithProgress, Tracker } from '../../../shared/types';
+import type { Area, BookWithPage, CourseSummary, DateStr, Entry, FeelingLog, GoalWithProgress, Tracker } from '../../../shared/types';
 import * as api from '../api';
 import { FeelingsRow } from '../components/FeelingsRow';
 import { GoalStrip } from '../components/GoalStrip';
 import { InlineText } from '../components/InlineText';
 import { TrackerInput } from '../components/TrackerInput';
-import { formatDay } from '../format';
+import { formatDay, formatNumber } from '../format';
 import { logPage } from '../logPage';
 import { useAttempt } from '../useAttempt';
 
@@ -21,14 +21,15 @@ export function Today() {
   const [feelings, setFeelings] = useState<FeelingLog[]>([]);
   const [books, setBooks] = useState<BookWithPage[]>([]);
   const [goals, setGoals] = useState<GoalWithProgress[]>([]);
+  const [courses, setCourses] = useState<CourseSummary[]>([]);
   const dateRef = useRef(date);
   dateRef.current = date;
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  /** The goal strip and reading rows depend on every write. */
+  /** The goal strip, reading rows and course progress depend on every write. */
   const refreshProgress = () =>
-    Promise.all([api.getGoals(), api.getBooks()])
-      .then(([g, b]) => { setGoals(g); setBooks(b); })
+    Promise.all([api.getGoals(), api.getBooks(), api.getCourses()])
+      .then(([g, b, c]) => { setGoals(g); setBooks(b); setCourses(c); })
       .catch((e) => setLoadError(api.errorMessage(e)));
   const { errors, attempt, clearErrors } = useAttempt(refreshProgress);
 
@@ -130,6 +131,7 @@ export function Today() {
                     onSave={(v, n) => save(t, v, n)}
                     onClear={() => clear(t)}
                     error={errors[`t${t.id}`]}
+                    progress={courseProgress(courses.find((c) => c.id === t.id))}
                   />
                 ))}
               </div>
@@ -154,6 +156,9 @@ export function Today() {
     </div>
   );
 }
+
+/** A course's all-time progress beside its input, "12 / 20"; nothing for a plain tracker. */
+const courseProgress = (c: CourseSummary | undefined) => c && `${formatNumber(c.unitsDone)} / ${c.totalUnits}`;
 
 /** Union by id (incoming wins), in id order, which is log order. */
 function mergeFeelings(prev: FeelingLog[], incoming: FeelingLog[]): FeelingLog[] {
