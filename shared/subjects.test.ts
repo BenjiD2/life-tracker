@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
-  canMoveSubject, canMoveTracker, groupBySubject, isMinuteUnit, minutesBySubject, minutesFactor, moveSubject, moveTracker,
-  type OrderItem,
+  canMoveSubject, canMoveTracker, countsTowardTime, entryMinutes, groupBySubject, isEstimated, isMinuteUnit, minutesBySubject,
+  minutesFactor, moveSubject, moveTracker, type OrderItem,
 } from './subjects';
 
 describe('isMinuteUnit', () => {
@@ -26,6 +26,38 @@ describe('minutesFactor', () => {
   it('check and rating trackers are not counted', () => {
     expect(minutesFactor({ kind: 'check', unit: null, minutesPerUnit: null })).toBeNull();
     expect(minutesFactor({ kind: 'rating', unit: 'minutes', minutesPerUnit: null })).toBeNull();
+  });
+});
+
+const rule = (unit: string | null, minutesPerUnit: number | null, totalUnits: number | null = null) =>
+  ({ kind: 'quantity' as const, unit, minutesPerUnit, totalUnits });
+
+describe('entryMinutes', () => {
+  const e = (value: number, minutes: number | null = null) => ({ value, minutes });
+  it('a minute tracker counts its value', () => expect(entryMinutes(rule('minutes', null), e(30))).toBe(30));
+  it('an estimated plain tracker counts value x minutes per unit', () => expect(entryMinutes(rule('Lesson', 45), e(2))).toBe(90));
+  it('a course counts only logged minutes, never its estimate', () => {
+    expect(entryMinutes(rule('Lesson', 45, 20), e(2))).toBe(0);
+    expect(entryMinutes(rule('Lesson', 45, 20), e(0, 40))).toBe(40);
+  });
+  it('a course in a minute unit counts its value', () => expect(entryMinutes(rule('minutes', null, 20), e(25))).toBe(25));
+  it('a plain tracker turned back from a course keeps logged minutes', () =>
+    expect(entryMinutes(rule('Lesson', 45), e(1, 50))).toBe(50));
+  it('a check tracker counts nothing', () =>
+    expect(entryMinutes({ kind: 'check', unit: null, minutesPerUnit: null, totalUnits: null }, e(1))).toBe(0));
+});
+
+describe('isEstimated', () => {
+  it('a plain tracker with minutes per unit is estimated', () => expect(isEstimated(rule('Lesson', 45))).toBe(true));
+  it('a course is never estimated', () => expect(isEstimated(rule('Lesson', 45, 20))).toBe(false));
+  it('a minute-unit tracker is not estimated', () => expect(isEstimated(rule('minutes', null))).toBe(false));
+});
+
+describe('countsTowardTime', () => {
+  it('a course counts even without a factor', () => expect(countsTowardTime(rule('Lesson', null, 20), false)).toBe(true));
+  it('a plain tracker without a factor counts only once it has logged minutes', () => {
+    expect(countsTowardTime(rule('Lesson', null), false)).toBe(false);
+    expect(countsTowardTime(rule('Lesson', null), true)).toBe(true);
   });
 });
 
@@ -79,6 +111,12 @@ describe('minutesBySubject', () => {
       { key: 'chinese', label: 'Chinese', minutes: { '2026-10-05': 110, '2026-10-12': 15 } },
       { key: null, label: null, minutes: { '2026-10-05': 10, '2026-10-12': 0 } },
     ]));
+  it('a tracker with rows counts without a minutes factor (a course logs its own minutes)', () => {
+    const course = { id: 6, subject: 'C++', position: 6 };
+    expect(minutesBySubject(groupBySubject([course]), [{ trackerId: 6, periodStart: '2026-10-05', minutes: 40 }])).toEqual([
+      { key: 'c++', label: 'C++', minutes: { '2026-10-05': 40 } },
+    ]);
+  });
 });
 
 const item = (id: number, subject: string | null, position: number, extra: Partial<OrderItem> = {}): OrderItem =>

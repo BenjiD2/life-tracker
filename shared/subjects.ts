@@ -19,6 +19,28 @@ export function minutesFactor(t: TimeRule): number | null {
   return isMinuteUnit(t.unit) ? 1 : null;
 }
 
+/** A time rule plus what makes a tracker a course. */
+export type CourseTimeRule = TimeRule & Pick<Tracker, 'totalUnits'>;
+
+export const isCourse = (t: Pick<Tracker, 'kind' | 'totalUnits'>) => t.kind === 'quantity' && t.totalUnits !== null;
+
+/**
+ * Minutes an entry is worth: its logged minutes when set; else a course's 0 (its value if in a minute unit), since a
+ * course's estimate is ignored; else value × minutesFactor (0 when none).
+ */
+export function entryMinutes(t: CourseTimeRule, e: { value: number; minutes: number | null }): number {
+  if (e.minutes !== null) return e.minutes;
+  if (isCourse(t)) return isMinuteUnit(t.unit) ? e.value : 0;
+  return e.value * (minutesFactor(t) ?? 0);
+}
+
+/** Plain trackers with a minutes-per-unit estimate; courses never are. */
+export const isEstimated = (t: CourseTimeRule) => !isCourse(t) && t.kind === 'quantity' && t.minutesPerUnit !== null;
+
+/** Course, minutes factor, or `hasLoggedMinutes` (any of its entries has minutes). */
+export const countsTowardTime = (t: CourseTimeRule, hasLoggedMinutes: boolean) =>
+  isCourse(t) || minutesFactor(t) !== null || hasLoggedMinutes;
+
 /** Grouping key: trimmed and lower-cased; empty means no subject. */
 export function subjectKey(subject: string | null): string | null {
   const key = subject?.trim().toLowerCase();
@@ -127,17 +149,18 @@ export function moveSubject(trackers: readonly OrderItem[], areaId: number, key:
 }
 
 /**
- * Minutes per period for each group, from per-tracker rows (the dashboard's `trackerMinutes`): subjects
- * first, the ungrouped group (key null) last. Groups with no time in any period are left out.
+ * Minutes per period for each group, from per-tracker rows (the dashboard's `trackerMinutes`, which has rows only
+ * for trackers that count toward time): subjects first, the ungrouped group (key null) last. Groups with no time
+ * in any period are left out.
  */
-export function minutesBySubject<T extends { id: number } & TimeRule>(
+export function minutesBySubject<T extends { id: number }>(
   groups: SubjectGroup<T>[],
   rows: { trackerId: number; periodStart: DateStr; minutes: number }[],
 ): { key: string | null; label: string | null; minutes: Record<DateStr, number> }[] {
   const ordered = [...groups.filter((g) => g.key !== null), ...groups.filter((g) => g.key === null)];
   return ordered
     .map((g) => {
-      const ids = new Set(g.trackers.filter((t) => minutesFactor(t) !== null).map((t) => t.id));
+      const ids = new Set(g.trackers.map((t) => t.id));
       const minutes: Record<DateStr, number> = {};
       for (const r of rows) if (ids.has(r.trackerId)) minutes[r.periodStart] = (minutes[r.periodStart] ?? 0) + r.minutes;
       return { key: g.key, label: g.label, minutes };

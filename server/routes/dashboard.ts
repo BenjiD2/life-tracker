@@ -47,7 +47,8 @@ export function dashboardRoutes(db: Db, today: () => DateStr) {
     const trackerTotals = totalsPerBucket(allTrackers, allEntries, from, to, bucket);
     const out: DashboardData = {
       today: now, from, to, bucket, trackers: allTrackers, areas: areaRows, goals: goalsWithProgress(db, now), trackerTotals,
-      trackerMinutes: minutesPerBucket(allTrackers, trackerTotals),
+      // Until entries carry minutes (Task 2), every entry's time comes from its tracker's rule.
+      trackerMinutes: minutesPerBucket(allTrackers, allEntries.map((e) => ({ ...e, minutes: null })), from, to, bucket),
       checkDays: checkDaysInRange(allTrackers, allEntries, from, to),
       mood: ratingSeries(allTrackers, allEntries, from, to),
       pagesRead: pagesPerBucket(pagesReadByDate(logs, startPages, scales), from, to, bucket),

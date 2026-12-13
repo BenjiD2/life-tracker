@@ -3,16 +3,16 @@ import type { DateStr, Period } from '../../shared/types';
 
 /**
  * Dates on which any of `trackerIds` has an entry. A day logged by several trackers appears once.
- * An entry with value 0 ("0 minutes of tennis") is not activity.
+ * An entry with value 0 ("0 minutes of tennis") is not activity, unless it logged minutes.
  */
 export function activeDates(
-  entries: { trackerId: number; date: DateStr; value?: number }[],
+  entries: { trackerId: number; date: DateStr; value?: number; minutes?: number | null }[],
   trackerIds: ReadonlySet<number>,
   /** Dates active for another reason (days with pages read, for the books area). */
   alsoActive: Iterable<DateStr> = [],
 ): Set<DateStr> {
   const out = new Set<DateStr>(alsoActive);
-  for (const e of entries) if (trackerIds.has(e.trackerId) && e.value !== 0) out.add(e.date);
+  for (const e of entries) if (trackerIds.has(e.trackerId) && (e.value !== 0 || (e.minutes ?? 0) > 0)) out.add(e.date);
   return out;
 }
 

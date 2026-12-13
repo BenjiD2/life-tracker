@@ -18,6 +18,16 @@ describe('activeDates: zero values', () => {
   });
 });
 
+describe('activeDates: logged minutes', () => {
+  it('a 0-value day with minutes is active; 0 or no minutes is not', () => {
+    expect(activeDates([
+      { trackerId: 1, date: '2026-10-01', value: 0, minutes: 40 },
+      { trackerId: 1, date: '2026-10-02', value: 0, minutes: 0 },
+      { trackerId: 1, date: '2026-10-03', value: 0, minutes: null },
+    ], new Set([1]))).toEqual(new Set(['2026-10-01']));
+  });
+});
+
 describe('countInRange', () => {
   it('is inclusive at both ends', () => {
     expect(countInRange(new Set(['2026-09-30', '2026-10-01', '2026-10-31', '2026-11-01']),
