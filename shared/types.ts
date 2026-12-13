@@ -40,11 +40,16 @@ export interface CourseStats {
   unitsDone: number;
   /** Whole percent of totalUnits, rounded down (100 only when complete); may pass 100. */
   percent: number;
-  /** First and last days with a value > 0; null with none. */
+  /** First and last active days (value > 0 or minutes > 0); null with none. */
   started: DateStr | null;
   lastLogged: DateStr | null;
-  /** Logged units × minutes per unit; null when the tracker doesn't count toward time. */
-  minutesSpent: number | null;
+  /** Σ each entry's time (`entryMinutes`): logged minutes, never the estimate; unitsBefore has no known time. */
+  minutesSpent: number;
+  /**
+   * Measured pace: Σ minutes ÷ Σ units over entries that have minutes; null when those hold no units.
+   * Shadows the tracker's own (hidden, ignored) `minutesPerUnit` estimate in CourseSummary / CourseDetail.
+   */
+  minutesPerUnit: number | null;
   /** Units per week over the 28 days ending today. */
   ratePerWeek: number;
   /** Weeks left at the recent rate, rounded up; null when archived, not moving, or complete. */
@@ -52,7 +57,7 @@ export interface CourseStats {
 }
 /** A tracker with a total, plus its progress. */
 export type CourseSummary = Tracker & CourseStats & { totalUnits: number };
-export type CourseDetail = CourseSummary & { bucket: Period; perBucket: { periodStart: DateStr; units: number }[] };
+export type CourseDetail = CourseSummary & { bucket: Period; perBucket: { periodStart: DateStr; units: number; minutes: number }[] };
 
 /** Everything on the dashboard for the range [from, to]. Goals always show their current progress. */
 export interface DashboardData {

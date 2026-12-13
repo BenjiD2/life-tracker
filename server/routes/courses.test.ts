@@ -34,10 +34,20 @@ describe('courses', () => {
     expect(r.status).toBe(200);
     expect(r.body).toMatchObject({ id, unitsDone: 6, bucket: 'week' });
     expect(r.body.perBucket).toEqual([
-      { periodStart: '2026-09-28', units: 2 },
-      { periodStart: '2026-10-05', units: 0 },
-      { periodStart: '2026-10-12', units: 0 },
+      { periodStart: '2026-09-28', units: 2, minutes: 2 }, // CS study is in minutes: its value is its time
+      { periodStart: '2026-10-05', units: 0, minutes: 0 },
+      { periodStart: '2026-10-12', units: 0, minutes: 0 },
     ]);
+  });
+
+  it('a minutes-only day: time, started and its bucket come from minutes, in detail and list', async () => {
+    const { req, id } = await withCourse();
+    expect((await req('PATCH', `/api/trackers/${id}`, { unit: 'Lesson', minutesPerUnit: 45 })).status).toBe(200);
+    await req('PUT', '/api/entries', { trackerId: id, date: '2026-10-14', value: 0, minutes: 40 });
+    const r = await req('GET', `/api/courses/${id}`);
+    expect(r.body).toMatchObject({ minutesSpent: 40, minutesPerUnit: null, started: '2026-10-14' });
+    expect(r.body.perBucket).toEqual([{ periodStart: '2026-10-12', units: 0, minutes: 40 }]);
+    expect((await req('GET', '/api/courses')).body[0]).toMatchObject({ minutesSpent: 40, started: '2026-10-14' });
   });
 
   it('a plain tracker or a missing id → 404', async () => {

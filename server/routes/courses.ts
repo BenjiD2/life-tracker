@@ -12,12 +12,12 @@ const isCourse = (t: Tracker): t is Course => t.kind === 'quantity' && t.totalUn
 /** Courses: quantity trackers with a total. Their entries are ordinary entries; this only reads them. */
 export function courseRoutes(db: Db, today: () => DateStr) {
   const entriesOf = (id: number) =>
-    db.select({ date: entries.date, value: entries.value }).from(entries).where(eq(entries.trackerId, id)).all();
+    db.select({ date: entries.date, value: entries.value, minutes: entries.minutes }).from(entries).where(eq(entries.trackerId, id)).all();
 
   return new Hono()
     .get('/courses', (c) => {
       const courses = db.select().from(trackers).orderBy(asc(trackers.position), asc(trackers.id)).all().filter(isCourse);
-      const byTracker = new Map<number, { date: DateStr; value: number }[]>();
+      const byTracker = new Map<number, { date: DateStr; value: number; minutes: number | null }[]>();
       for (const e of db.select().from(entries).all()) {
         const list = byTracker.get(e.trackerId) ?? [];
         list.push(e);
@@ -32,7 +32,7 @@ export function courseRoutes(db: Db, today: () => DateStr) {
       if (!t || !isCourse(t)) return fail(c, 404, 'Course not found');
       const own = entriesOf(t.id);
       const stats = courseStats(t, own, today());
-      const out: CourseDetail = { ...t, ...stats, ...courseBuckets(own, stats, t.finished, today()) };
+      const out: CourseDetail = { ...t, ...stats, ...courseBuckets(t, own, stats, t.finished, today()) };
       return c.json(out);
     });
 }
