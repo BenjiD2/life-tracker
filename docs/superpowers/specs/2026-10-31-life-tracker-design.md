@@ -57,7 +57,9 @@ areas        id, name, color
 trackers     id, area_id → areas, name, kind ('check'|'quantity'|'rating'),
              unit (nullable), archived (bool, default false),
              subject (nullable), minutes_per_unit (real, nullable),
-             position (integer, saved order)
+             position (integer, saved order),
+             total_units (nullable), units_before (default 0),
+             finished ('YYYY-MM-DD', nullable)   -- courses, see below
 entries      id, tracker_id → trackers, date ('YYYY-MM-DD'), value (number),
              note (nullable)
              UNIQUE (tracker_id, date)
@@ -114,6 +116,25 @@ An area can hold any mix of tracker kinds.
 - **Minutes per unit** (quantity trackers only, positive) is how many minutes
   one unit is worth, so lessons, modules, or chapters can be converted into
   estimated time.
+
+### Courses
+
+A **course** is a quantity tracker with `total_units` set: something with an
+end (a lesson series, a textbook's chapters). Everything else about it (area,
+subject, unit, minutes per unit, order, entries) is an ordinary tracker, so
+its units and time count toward its subject, area heatmap, charts and goals
+exactly like any tracker's. `units_before` is how many were done before
+tracking began. Setting a total ("Make course…" in Manage) converts a tracker
+with its history; clearing it turns the course back into a plain tracker
+(and resets `units_before` to 0).
+
+`finished` marks a course done. **A finished course is always archived**: the
+server sets `archived` when `finished` is set, clears both when `finished` is
+set to null (Reopen), and clears `finished` when a finished course is
+unarchived (so Manage's Unarchive reopens it). An archived course without
+`finished` is *stopped*. Done courses therefore leave Today and Manage's
+active list, and still chart while they have data in range, like any archived
+tracker.
 
 ### Order
 
@@ -181,6 +202,16 @@ An area can hold any mix of tracker kinds.
   pages. Weekly/monthly totals are rounded to whole pages, but a bucket with
   any reading shows at least 1, so it agrees with reading days and the chart
   never hides logged reading.
+- **Course progress** (`server/stats/courses.ts`), over the course's full
+  history: *units done* = `units_before` + sum of its entries; *percent* =
+  units done ÷ `total_units`, whole, and may pass 100 (bars cap at 100%);
+  *started* / *last logged* = first / last day with a value > 0; *time spent*
+  = logged units × minutes factor (null when the tracker doesn't count toward
+  time; `units_before` adds no time); *rate* = units logged in the 28 days
+  ending today ÷ 4, per week; *weeks to go* = remaining ÷ rate rounded up,
+  only for an unarchived course with rate and remaining above 0. Its chart
+  buckets run from started to today (a finished course: to the later of
+  `finished` and last logged), weekly up to ~26 weeks, monthly beyond.
 - **Goal progress:** calculated from `entries`, `books`, `reading_log`, and
   `goal_items`. Goals store only their rules.
 - **Streaks:** see section 4.
@@ -320,7 +351,17 @@ Example: *Read 20 books in 2026.*
    changing status. Reading and finished books show the start date (`started`: the
    day it was added unless set; editable in a book's details); finished books
    show started – finished.
-4. **Manage.** Create and edit areas, trackers, goals, and checklist items.
+4. **Courses.** Active courses grouped by area (named when there's more
+   than one) and subject in the saved order, each with a progress bar
+   (area colour) and "12 / 20 lessons (60%)"; a **Finished** shelf, newest
+   first, with started – finished and hours; a collapsed **Stopped** list.
+   Each course has its own page (`/courses/:id`): subject and dates,
+   progress, "≈ h spent · rate/week · ~N weeks to go" (parts shown when
+   known), a units-per-week (or month) chart with running total, inline
+   **Total** and **Already done**, and **Mark done** with a date (default
+   today) / **Reopen** (finished) / **Resume** (stopped), plus a link to
+   Manage. Today shows a course's all-time "12 / 20" after its input.
+5. **Manage.** Create and edit areas, trackers, goals, and checklist items.
    Trackers are archived; areas, goals, and checklist items are deleted (areas
    only when empty, section 7). A goal's title, target, target days, and
    deadline can be edited; to change anything else, delete it and create a new
@@ -332,7 +373,9 @@ Example: *Read 20 books in 2026.*
    (move within its group) and on each subject heading (move the subject); a
    button that can't move is disabled, and all of them are while a move saves.
    One click is one step and saves straight away. The archived list follows
-   the saved order but has no move buttons.
+   the saved order but has no move buttons. A quantity tracker that isn't a
+   course has **Make course…** (asks total and already done); a course shows
+   both as editable fields and a **View course** link.
 
 ## 6. Code organization
 
@@ -356,7 +399,7 @@ life-tracker/
 │   └── index.ts
 └── web/src/
     ├── api.ts               client typed from the server's routes (Hono hc)
-    ├── pages/               Today, Dashboard, Books, Manage
+    ├── pages/               Today, Dashboard, Books, Courses, Course, Manage
     └── components/          Heatmap, ProgressRing, PaceBar, Charts, FeelingWheel, …
 ```
 
@@ -402,6 +445,15 @@ plain values, so they can be tested without a database.
     logged that date returns the existing row with 200; a new one returns 201.
   - `DELETE /:id` returns 204, or 404 when there is no such feeling.
   - Dates follow the entry rules (any valid date, so past days can be logged).
+- **Courses (`PATCH`/`POST /api/trackers`):** `total_units` a positive
+  integer or null and `units_before` an integer ≥ 0, only on quantity
+  trackers; `units_before` ≤ `total_units`, and > 0 only with a total.
+  `finished` only on a course, ≤ today and ≥ its last day with a value > 0.
+  `archived` and `finished` in one request must agree. Clearing the total of
+  a finished course is refused with 409 (reopen first). Units done past the
+  total are allowed. `GET /api/courses` lists every course (archived
+  included) with its progress, in saved order; `GET /api/courses/:id` adds
+  the chart buckets, 404 for a missing tracker or one that isn't a course.
 - **Blank fields:** blanking a page or a required number reverts it; it never
   saves 0.
 - **Logging the last page:** setting `page_reached = total_pages` asks the user

@@ -1,7 +1,8 @@
 # Courses — Design
 
 **Date:** 2026-12-13
-**Status:** Approved 2026-12-13.
+**Status:** Implemented 2026-12-13 and folded into
+`2026-10-31-life-tracker-design.md`.
 
 ## Why
 
