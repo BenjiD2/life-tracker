@@ -34,8 +34,10 @@ export function entryRoutes(db: Db) {
       // The key at all, null included: a null would clear minutes left from when the tracker was a course.
       if (input.minutes !== undefined && !course) return fail(c, 400, 'Minutes only apply to courses');
       // A course in a minute unit: its value is its minutes, always (overriding any `minutes` sent), so an edited
-      // day (copied by Make course…) never keeps stale minutes.
-      const minutes = course && isMinuteUnit(tracker.unit) ? input.value : input.minutes;
+      // day (copied by Make course…) never keeps stale minutes. A plain tracker in a minute unit clears minutes
+      // left from when it was a course: its value is its time, and a stale count would make a 0 day look active.
+      const minuteUnit = isMinuteUnit(tracker.unit);
+      const minutes = minuteUnit ? (course ? input.value : null) : input.minutes;
       const values = {
         trackerId: input.trackerId, date: input.date, value: input.value, note: input.note ?? null, minutes: minutes ?? null,
       };

@@ -140,7 +140,9 @@ nothing). Days that already have minutes (a course turned back, then
 converted again) keep them. Copied days are indistinguishable from logged
 ones. From then on, a course in a minute unit stores `minutes = value` on
 every save (any `minutes` sent is overridden), so editing a copied day
-never keeps stale minutes. Clearing the total leaves `minutes` on entries.
+never keeps stale minutes. Clearing the total leaves `minutes` on entries;
+a plain tracker in a minute unit ignores them (its value is its time) and
+clears a day's `minutes` when that day is saved.
 
 `finished` marks a course done. **A finished course is always archived**: the
 server sets `archived` when `finished` is set, clears both when `finished` is
@@ -242,7 +244,8 @@ tracker.
   tracker use 60); else 1 when the unit is a minute unit (`minutes`,
   `minute`, `min`, `mins`, trimmed, any case); else none.
 - **Time of an entry** in minutes (`entryMinutes`): its `minutes` when set
-  (so a course turned back never hides logged time); else for a course 0,
+  (so a course turned back never hides logged time), except on a plain
+  tracker in a minute unit, whose `value` is its time; else for a course 0,
   or `value` in a minute unit; else `value × minutes factor` (0 with none).
   Changing `minutes_per_unit` re-estimates all of a plain tracker's history.
   Dashboard time is summed per bucket from each entry's time.
@@ -465,7 +468,8 @@ plain values, so they can be tested without a database.
     /api/entries` may carry the `minutes` key (null included) only for a
     course (400 otherwise). One that omits `minutes` keeps the stored value
     (so saving lessons never wipes the day's minutes); null clears it. A
-    course in a minute unit always stores `minutes = value`, whatever is sent.
+    course in a minute unit always stores `minutes = value`, whatever is sent;
+    a plain tracker in a minute unit always stores `minutes = null`.
   - `page_reached` must be between 0 and the book's `total_pages`.
   - Goal fields must match the goal's `type` and `source`, on create and on edit.
     A checklist's target can't be set. A tracker goal needs a quantity tracker.

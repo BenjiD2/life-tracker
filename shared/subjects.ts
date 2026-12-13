@@ -34,10 +34,11 @@ export const isActiveEntry = (e: { value: number; minutes?: number | null }) => 
 
 /**
  * Minutes an entry is worth: its logged minutes when set; else a course's 0 (its value if in a minute unit), since a
- * course's estimate is ignored; else value × minutesFactor (0 when none).
+ * course's estimate is ignored; else value × minutesFactor (0 when none). A plain tracker in a minute unit has its
+ * time in its value, so minutes left from when it was a course are ignored.
  */
 export function entryMinutes(t: CourseTimeRule, e: { value: number; minutes: number | null }): number {
-  if (e.minutes !== null) return e.minutes;
+  if (e.minutes !== null && (isCourse(t) || !isMinuteUnit(t.unit))) return e.minutes;
   if (isCourse(t)) return isMinuteUnit(t.unit) ? e.value : 0;
   return e.value * (minutesFactor(t) ?? 0);
 }

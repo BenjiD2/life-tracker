@@ -43,6 +43,8 @@ describe('entryMinutes', () => {
   it('a course in a minute unit counts its value', () => expect(entryMinutes(rule('minutes', null, 20), e(25))).toBe(25));
   it('a plain tracker turned back from a course keeps logged minutes', () =>
     expect(entryMinutes(rule('Lesson', 45), e(1, 50))).toBe(50));
+  it('a plain tracker in a minute unit counts its value, ignoring minutes left from a course', () =>
+    expect(entryMinutes(rule('minutes', null), e(60, 30))).toBe(60));
   it('a check tracker counts nothing', () =>
     expect(entryMinutes({ kind: 'check', unit: null, minutesPerUnit: null, totalUnits: null }, e(1))).toBe(0));
 });

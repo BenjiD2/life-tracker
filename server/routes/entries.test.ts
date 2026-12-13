@@ -131,3 +131,19 @@ describe('PUT /api/entries on a course in a minute unit', () => {
     expect((await put({ value: 25, minutes: null })).body).toMatchObject({ value: 25, minutes: 25 });
   });
 });
+
+describe('PUT /api/entries on a minute tracker turned back from a course', () => {
+  it('clears the minutes left from the course, so the day counts its new value', async () => {
+    const { req, trackerId } = setup('2026-10-15');
+    const id = trackerId('Tennis'); // unit: minutes
+    const put = (body: object) => req('PUT', '/api/entries', { trackerId: id, date: '2026-10-15', ...body });
+    await put({ value: 30 });
+    await req('PATCH', `/api/trackers/${id}`, { totalUnits: 600 }); // Make course… copies minutes = 30
+    await req('PATCH', `/api/trackers/${id}`, { totalUnits: null }); // turned back: minutes = 30 stays
+    expect((await put({ value: 60 })).body).toMatchObject({ value: 60, minutes: null });
+    expect((await put({ value: 0 })).body).toMatchObject({ value: 0, minutes: null });
+    const d = (await req('GET', '/api/dashboard?from=2026-10-01&to=2026-10-15')).body;
+    const fitness = d.areas.find((a: { area: { name: string } }) => a.area.name === 'Fitness');
+    expect(fitness.activeDates).not.toContain('2026-10-15'); // 0 minutes of tennis isn't activity
+  });
+});
