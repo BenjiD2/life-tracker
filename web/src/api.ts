@@ -46,6 +46,9 @@ export const createBook = (json: BookInput) => body(api.books.$post({ json }));
 export const updateBook = (id: number, json: BookPatch) => body(api.books[':id'].$patch({ param: param(id), json }));
 export const putReadingLog = (json: ReadingLogInput) => body(api['reading-log'].$put({ json }));
 
+export const getCourses = () => body(api.courses.$get());
+export const getCourse = (id: number) => body(api.courses[':id'].$get({ param: param(id) }));
+
 export const getGoals = () => body(api.goals.$get());
 export const createGoal = (json: GoalInput) => body(api.goals.$post({ json }));
 export const updateGoal = (id: number, json: GoalPatch) => body(api.goals[':id'].$patch({ param: param(id), json }));

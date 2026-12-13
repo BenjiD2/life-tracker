@@ -4,6 +4,7 @@ import type { DateStr } from '../shared/types';
 import type { Db } from './db/client';
 import { bookRoutes } from './routes/books';
 import { catalogRoutes } from './routes/catalog';
+import { courseRoutes } from './routes/courses';
 import { goalRoutes } from './routes/goals';
 import { dashboardRoutes } from './routes/dashboard';
 import { entryRoutes } from './routes/entries';
@@ -16,6 +17,7 @@ export function createApp(db: Db, today: () => DateStr) {
     .route('/api', entryRoutes(db))
     .route('/api', feelingRoutes(db))
     .route('/api', bookRoutes(db, today))
+    .route('/api', courseRoutes(db, today))
     .route('/api', goalRoutes(db, today))
     .route('/api', dashboardRoutes(db, today));
   app.notFound((c) => c.json({ error: 'Not found' }, 404));
