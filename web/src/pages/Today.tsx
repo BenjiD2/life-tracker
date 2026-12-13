@@ -50,9 +50,10 @@ export function Today() {
     return () => { live = false; };
   }, [date]);
 
-  const save = (t: Tracker, value: number, note: string | null) =>
+  // `minutes` is passed only for a course's day; leaving it out keeps the stored minutes.
+  const save = (t: Tracker, value: number, note: string | null, minutes?: number | null) =>
     attempt(`t${t.id}`, async () => {
-      const row = await api.putEntry({ trackerId: t.id, date, value, note });
+      const row = await api.putEntry({ trackerId: t.id, date, value, note, ...(minutes !== undefined && { minutes }) });
       setEntries((prev) => [...prev.filter((e) => e.trackerId !== t.id), row]);
     });
   const clear = (t: Tracker) =>
@@ -128,7 +129,7 @@ export function Today() {
                     key={`${t.id}-${date}`}
                     tracker={t}
                     entry={entries.find((e) => e.trackerId === t.id)}
-                    onSave={(v, n) => save(t, v, n)}
+                    onSave={(v, n, m) => save(t, v, n, m)}
                     onClear={() => clear(t)}
                     error={errors[`t${t.id}`]}
                     progress={courseProgress(courses.find((c) => c.id === t.id))}

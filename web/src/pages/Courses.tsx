@@ -62,7 +62,7 @@ export function Courses() {
                 {c.subject && <span className="muted">{c.subject}</span>}
                 <span className="muted" style={{ marginLeft: 'auto' }}>
                   {c.started ? `${formatShort(c.started)} – ` : ''}{formatShort(c.finished!)}
-                  {c.minutesSpent !== null && ` · ${formatNumber(c.minutesSpent / 60)} h`}
+                  {` · ${formatNumber(c.minutesSpent / 60)} h`}
                 </span>
               </li>
             ))}

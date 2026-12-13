@@ -9,7 +9,7 @@ import { formatMonth, formatNumber, formatShort, unitWord } from '../format';
 import { useAttempt } from '../useAttempt';
 import { ProgressBar, progressLine } from './Courses';
 
-/** One course on its own: progress, time, pace, a chart of units per week, and Mark done / Reopen. */
+/** One course on its own: progress, time, pace, charts of units and hours per week, and Mark done / Reopen. */
 export function Course() {
   const id = Number(useParams().id);
   const [course, setCourse] = useState<CourseDetail | null>(null);
@@ -33,7 +33,8 @@ export function Course() {
   const save = (json: Parameters<typeof api.updateTracker>[1]) => attempt('course', () => api.updateTracker(c.id, json));
   const perWeek = c.bucket === 'week';
   const pace = [
-    c.minutesSpent !== null && `≈ ${formatNumber(c.minutesSpent / 60)} h spent`,
+    `≈ ${formatNumber(c.minutesSpent / 60)} h spent`,
+    c.minutesPerUnit !== null && `≈ ${Math.round(c.minutesPerUnit)} min per ${unitWord(c.unit, 1)}`,
     c.ratePerWeek > 0 && `${formatNumber(c.ratePerWeek)} ${unitWord(c.unit, c.ratePerWeek)}/week`,
     c.weeksToGo !== null && `~${c.weeksToGo} ${c.weeksToGo === 1 ? 'week' : 'weeks'} to go`,
   ].filter(Boolean).join(' · ');
@@ -61,6 +62,19 @@ export function Course() {
               series={[{ key: 'units', label: c.name, color }]}
               unit={unitWord(c.unit, 2)}
               unitOne={unitWord(c.unit, 1)}
+              xFormat={perWeek ? formatShort : formatMonth}
+            />
+          </div>
+        )}
+        {c.perBucket.some((b) => b.minutes > 0) && (
+          <div>
+            <div className="chart-title">{`Hours per ${perWeek ? 'week' : 'month'}`}</div>
+            <StackedBars
+              data={c.perBucket.map((b) => ({ x: b.periodStart, hours: Math.round(b.minutes / 0.6) / 100 }))}
+              series={[{ key: 'hours', label: c.name, color }]}
+              unit="h"
+              decimals
+              runningTotal
               xFormat={perWeek ? formatShort : formatMonth}
             />
           </div>

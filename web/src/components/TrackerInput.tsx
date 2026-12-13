@@ -1,10 +1,13 @@
+import { isCourse, isMinuteUnit } from '../../../shared/subjects';
 import type { Entry, Tracker } from '../../../shared/types';
+import { courseDaySave } from '../courseDay';
 import { InlineText } from './InlineText';
 
 interface Props {
   tracker: Tracker;
   entry: Entry | undefined;
-  onSave: (value: number, note: string | null) => void;
+  /** `minutes` is set only by a course's day (lessons and minutes save together); other trackers leave it out. */
+  onSave: (value: number, note: string | null, minutes?: number | null) => void;
   onClear: () => void;
   error?: string;
   /** A course's progress, shown after the input ("12 / 20"). */
@@ -26,7 +29,9 @@ export function TrackerInput({ tracker, entry, onSave, onClear, error, progress 
             onChange={(e) => (e.target.checked ? onSave(1, note) : onClear())}
           />
         )}
-        {tracker.kind === 'quantity' && <QuantityField id={`t${tracker.id}`} tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />}
+        {tracker.kind === 'quantity' && isCourse(tracker) && !isMinuteUnit(tracker.unit) ? (
+          <CourseDayFields tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />
+        ) : tracker.kind === 'quantity' && <QuantityField id={`t${tracker.id}`} tracker={tracker} entry={entry} onSave={onSave} onClear={onClear} />}
         {progress && <span className="muted" title="Course progress, all time">{progress}</span>}
         {tracker.kind === 'rating' && (
           <div className="rating" role="group" aria-label={tracker.name}>
@@ -64,5 +69,30 @@ function QuantityField({ id, tracker, entry, onSave, onClear }: Omit<Props, 'err
       />
       {tracker.unit && <span className="unit">{tracker.unit}</span>}
     </span>
+  );
+}
+
+/** A course's day: lessons and real minutes, saved together (spec: Today), so saving one never drops the other. */
+function CourseDayFields({ tracker, entry, onSave, onClear }: Omit<Props, 'error' | 'progress'>) {
+  const lessons = entry === undefined ? '' : String(entry.value);
+  const minutes = entry?.minutes == null ? '' : String(entry.minutes);
+  const save = (l: string, m: string) => {
+    const next = courseDaySave(l, m);
+    if (next === 'clear') onClear();
+    else onSave(next.value, entry?.note ?? null, next.minutes);
+  };
+  return (
+    <>
+      <span className="quantity">
+        <InlineText id={`t${tracker.id}`} type="number" label={tracker.name} placeholder="0"
+          value={lessons} onSave={(v) => save(v, minutes)} />
+        {tracker.unit && <span className="unit">{tracker.unit}</span>}
+      </span>
+      <span className="quantity">
+        <InlineText id={`t${tracker.id}-min`} type="number" label={`Minutes on ${tracker.name}`} placeholder="0" min={0}
+          value={minutes} onSave={(v) => save(lessons, v)} />
+        <span className="unit">min</span>
+      </span>
+    </>
   );
 }

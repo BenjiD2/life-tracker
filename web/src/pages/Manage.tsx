@@ -125,7 +125,8 @@ function TrackersSection({ areas, trackers, refresh }: { areas: Area[]; trackers
         <InlineText label={`Unit of ${t.name}`} width="7rem" placeholder="unit" value={t.unit ?? ''}
           onSave={(v) => attempt(`t${t.id}`, () => api.updateTracker(t.id, { unit: v.trim() || null }))} />
       )}
-      {t.kind === 'quantity' && showMinutesPerUnit(t.unit, t.minutesPerUnit) && (
+      {/* A course's time is its logged minutes: its estimate is kept, hidden, for if it's turned back. */}
+      {t.kind === 'quantity' && t.totalUnits === null && showMinutesPerUnit(t.unit, t.minutesPerUnit) && (
         <label className="row muted" title="Estimated minutes per unit, for estimated total time">≈
           <InlineText type="number" label={`Estimated minutes per unit of ${t.name}`} width="4.5rem" placeholder="—"
             value={t.minutesPerUnit === null ? '' : String(t.minutesPerUnit)}
