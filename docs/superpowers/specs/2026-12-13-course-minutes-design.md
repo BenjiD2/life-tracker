@@ -1,7 +1,7 @@
 # Course Minutes — Design
 
 **Date:** 2026-12-13
-**Status:** Draft, awaiting the user's approval.
+**Status:** Approved 2026-12-13.
 
 ## Why
 
