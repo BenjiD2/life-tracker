@@ -1,7 +1,7 @@
 # Courses — Design
 
 **Date:** 2026-12-13
-**Status:** Draft, awaiting the user's approval.
+**Status:** Approved 2026-12-13.
 
 ## Why
 
@@ -155,9 +155,13 @@ For a course, over its full history:
   and **already done** inline, so finished and stopped courses (which Manage
   shows only as a name in its archived list) stay editable *(my call, from
   the review)*. **Edit** links to the tracker in Manage for everything else.
-- **Manage:** active quantity trackers get "Course: [ ] total, [ ] already
-  done" fields (blank total = not a course). That's where a tracker becomes
-  a course. None of the user's trackers is archived today, so all five
+- **Manage (converting):** an active quantity tracker that isn't a course
+  shows a **Make course…** button; it opens "total [ ] · already done [ ]"
+  and saving sets `totalUnits` (and `unitsBefore`). Nothing moves: same
+  tracker, same entries, so its logged history counts toward the % at once.
+  A course shows those two fields, editable, and a link to its course page;
+  clearing the total turns it back into a plain tracker (refused with 409
+  while finished). None of the user's trackers is archived today, so all five
   existing courses can be given a total there.
 - **Today:** a course's row shows a small "37 / 100" beside its input
   *(my call: progress where the logging happens)*. No prompt on reaching the
