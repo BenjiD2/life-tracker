@@ -1,13 +1,58 @@
-import { asc, eq, max } from 'drizzle-orm';
+import { and, asc, eq, gt, max } from 'drizzle-orm';
 import { Hono } from 'hono';
 import { areaInput, areaPatch, trackerInput, trackerOrder, trackerPatch } from '../../shared/schemas';
+import type { TrackerPatch } from '../../shared/schemas';
+import type { DateStr, Tracker } from '../../shared/types';
 import type { Db } from '../db/client';
-import { areas, goals, trackers } from '../db/schema';
+import { areas, entries, goals, trackers } from '../db/schema';
 import { fail, paramId, validate } from './http';
 
 const NOT_QUANTITY = 'Minutes per unit only applies to quantity trackers';
+const NOT_COURSE_KIND = 'Course fields only apply to quantity trackers';
 
-export function catalogRoutes(db: Db) {
+/** Why a tracker's course numbers don't fit together, or null. A course is a quantity tracker with a total. */
+function unitsError(totalUnits: number | null, unitsBefore: number): string | null {
+  if (totalUnits === null) return unitsBefore > 0 ? 'unitsBefore needs a totalUnits' : null;
+  return unitsBefore > totalUnits ? `unitsBefore can't be more than totalUnits (${totalUnits})` : null;
+}
+
+type Refusal = { status: 400 | 409; error: string };
+
+/**
+ * Checks a PATCH's course fields and returns the patch to store. Keeps the invariant that a finished course is
+ * always archived, in both directions: finishing archives, reopening (finished: null) or unarchiving clears both.
+ * `lastLogged` is the tracker's latest day with a value > 0 (null with none), the earliest it can be finished.
+ */
+function coursePatch(tracker: Tracker, patch: TrackerPatch, today: DateStr, lastLogged: () => DateStr | null): Refusal | { set: TrackerPatch } {
+  const set = { ...patch };
+  if (patch.archived !== undefined && patch.finished !== undefined && patch.archived !== (patch.finished !== null))
+    return { status: 400, error: 'archived and finished disagree' };
+  if ((patch.totalUnits != null || (patch.unitsBefore ?? 0) > 0) && tracker.kind !== 'quantity')
+    return { status: 400, error: NOT_COURSE_KIND };
+  if (patch.totalUnits === null) {
+    if (tracker.finished !== null && patch.finished !== null)
+      return { status: 409, error: `${tracker.name} is finished; reopen it before clearing its total` };
+    set.unitsBefore = 0; // no longer a course
+  }
+  const totalUnits = set.totalUnits !== undefined ? set.totalUnits : tracker.totalUnits;
+  const error = unitsError(totalUnits, set.unitsBefore ?? tracker.unitsBefore);
+  if (error) return { status: 400, error };
+
+  if (patch.finished) {
+    if (totalUnits === null) return { status: 400, error: 'Only a course can be marked done' };
+    if (patch.finished > today) return { status: 400, error: "finished can't be in the future" };
+    const last = lastLogged();
+    if (last !== null && patch.finished < last) return { status: 400, error: `finished can't be before the last logged day (${last})` };
+    set.archived = true;
+  } else if (patch.finished === null) {
+    set.archived = false;
+  } else if (patch.archived === false && tracker.finished !== null) {
+    set.finished = null; // Unarchive reopens a finished course
+  }
+  return { set };
+}
+
+export function catalogRoutes(db: Db, today: () => DateStr) {
   const findArea = (id: number | null) => (id === null ? undefined : db.select().from(areas).where(eq(areas.id, id)).get());
   const trackersInOrder = () => db.select().from(trackers).orderBy(asc(trackers.position), asc(trackers.id)).all();
 
@@ -44,11 +89,15 @@ export function catalogRoutes(db: Db) {
       const input = c.req.valid('json');
       if (!findArea(input.areaId)) return fail(c, 404, 'Area not found');
       if (input.minutesPerUnit != null && input.kind !== 'quantity') return fail(c, 400, NOT_QUANTITY);
+      if ((input.totalUnits != null || (input.unitsBefore ?? 0) > 0) && input.kind !== 'quantity') return fail(c, 400, NOT_COURSE_KIND);
+      const unitsProblem = unitsError(input.totalUnits ?? null, input.unitsBefore ?? 0);
+      if (unitsProblem) return fail(c, 400, unitsProblem);
       const last = db.select({ position: max(trackers.position) }).from(trackers).get()?.position;
       const row = db
         .insert(trackers)
         .values({
           ...input, unit: input.unit ?? null, subject: input.subject ?? null, minutesPerUnit: input.minutesPerUnit ?? null,
+          totalUnits: input.totalUnits ?? null, unitsBefore: input.unitsBefore ?? 0,
           position: last == null ? 0 : last + 1,
         })
         .returning()
@@ -69,7 +118,11 @@ export function catalogRoutes(db: Db) {
       const id = paramId(c);
       const tracker = id === null ? undefined : db.select().from(trackers).where(eq(trackers.id, id)).get();
       if (!tracker) return fail(c, 404, 'Tracker not found');
-      const patch = c.req.valid('json');
+      const checked = coursePatch(tracker, c.req.valid('json'), today(), () =>
+        db.select({ last: max(entries.date) }).from(entries)
+          .where(and(eq(entries.trackerId, tracker.id), gt(entries.value, 0))).get()?.last ?? null);
+      if ('error' in checked) return fail(c, checked.status, checked.error);
+      const patch = checked.set;
       if (patch.minutesPerUnit != null && tracker.kind !== 'quantity') return fail(c, 400, NOT_QUANTITY);
       if (patch.areaId !== undefined && patch.areaId !== tracker.areaId) {
         if (!findArea(patch.areaId)) return fail(c, 404, 'Area not found');

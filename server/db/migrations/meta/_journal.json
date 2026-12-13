@@ -50,6 +50,13 @@
       "when": 1796352494653,
       "tag": "0006_unknown_zaran",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1797183466296,
+      "tag": "0007_bent_living_mummy",
+      "breakpoints": true
     }
   ]
 }

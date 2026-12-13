@@ -183,3 +183,90 @@ describe('tracker order', () => {
     expect((await req('PATCH', `/api/trackers/${trackerId('Tennis')}`, { position: 5 })).status).toBe(400);
   });
 });
+
+describe('courses on trackers', () => {
+  const course = async (today = '2026-10-15') => {
+    const s = setup(today);
+    const id = s.trackerId('CS study');
+    const patch = (body: unknown) => s.req('PATCH', `/api/trackers/${id}`, body);
+    const log = (date: string, value: number) => s.req('PUT', '/api/entries', { trackerId: id, date, value });
+    return { ...s, id, patch, log };
+  };
+
+  it('PATCH totalUnits + unitsBefore makes a course; unrelated PATCHes leave the fields alone', async () => {
+    const { patch } = await course();
+    expect(await patch({ totalUnits: 100, unitsBefore: 5 }))
+      .toMatchObject({ status: 200, body: { totalUnits: 100, unitsBefore: 5, finished: null } });
+    expect((await patch({ name: 'CS', subject: 'C++' })).body).toMatchObject({ totalUnits: 100, unitsBefore: 5, finished: null });
+  });
+
+  it('course fields on a rating tracker → 400', async () => {
+    const { req, trackerId } = setup();
+    expect((await req('PATCH', `/api/trackers/${trackerId('Mood')}`, { totalUnits: 10 })).status).toBe(400);
+    expect((await req('PATCH', `/api/trackers/${trackerId('Mood')}`, { unitsBefore: 3 })).status).toBe(400);
+  });
+
+  it('unitsBefore > totalUnits → 400, whichever side changes', async () => {
+    const { patch } = await course();
+    expect((await patch({ totalUnits: 10, unitsBefore: 11 })).status).toBe(400);
+    await patch({ totalUnits: 100, unitsBefore: 5 });
+    expect((await patch({ totalUnits: 4 })).status).toBe(400);
+    expect((await patch({ unitsBefore: 101 })).status).toBe(400);
+  });
+
+  it('POST with totalUnits creates a course; unitsBefore without totalUnits → 400', async () => {
+    const { req } = setup();
+    const ok = await req('POST', '/api/trackers', { areaId: 4, name: 'Rust book', kind: 'quantity', unit: 'chapter', totalUnits: 20, unitsBefore: 2 });
+    expect(ok).toMatchObject({ status: 201, body: { totalUnits: 20, unitsBefore: 2, finished: null } });
+    expect((await req('POST', '/api/trackers', { areaId: 4, name: 'x', kind: 'quantity', unitsBefore: 2 })).status).toBe(400);
+    expect((await req('POST', '/api/trackers', { areaId: 4, name: 'x', kind: 'check', totalUnits: 2 })).status).toBe(400);
+  });
+
+  it('finished on a non-course → 400', async () => {
+    const { patch } = await course();
+    expect((await patch({ finished: '2026-10-14' })).status).toBe(400);
+  });
+
+  it('finished sets archived; finished:null clears both', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100 });
+    expect((await patch({ finished: '2026-10-14' })).body).toMatchObject({ finished: '2026-10-14', archived: true });
+    expect((await patch({ finished: null })).body).toMatchObject({ finished: null, archived: false });
+  });
+
+  it('unarchiving a finished course reopens it', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100, finished: '2026-10-14' });
+    expect((await patch({ archived: false })).body).toMatchObject({ finished: null, archived: false });
+  });
+
+  it('archiving an active course leaves finished null', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100 });
+    expect((await patch({ archived: true })).body).toMatchObject({ finished: null, archived: true });
+  });
+
+  it('finished after today → 400; before the last entry with value > 0 → 400; a later 0-value entry does not count', async () => {
+    const { patch, log } = await course();
+    await patch({ totalUnits: 100 });
+    await log('2026-10-10', 2);
+    await log('2026-10-12', 0);
+    expect((await patch({ finished: '2026-10-09' })).status).toBe(400);
+    expect((await patch({ finished: '2026-10-16' })).status).toBe(400);
+    expect((await patch({ finished: '2026-10-10' })).status).toBe(200);
+  });
+
+  it('archived and finished disagreeing in one PATCH → 400', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100 });
+    expect((await patch({ finished: '2026-10-14', archived: false })).status).toBe(400);
+  });
+
+  it('clearing totalUnits on a finished course → 409; on an active one → plain tracker with unitsBefore 0', async () => {
+    const { patch } = await course();
+    await patch({ totalUnits: 100, unitsBefore: 5, finished: '2026-10-14' });
+    expect((await patch({ totalUnits: null })).status).toBe(409);
+    await patch({ finished: null });
+    expect((await patch({ totalUnits: null })).body).toMatchObject({ totalUnits: null, unitsBefore: 0 });
+  });
+});

@@ -12,7 +12,7 @@ import { feelingRoutes } from './routes/feelings';
 /** The whole API. `today` is injected so tests can pin the date. */
 export function createApp(db: Db, today: () => DateStr) {
   const app = new Hono()
-    .route('/api', catalogRoutes(db))
+    .route('/api', catalogRoutes(db, today))
     .route('/api', entryRoutes(db))
     .route('/api', feelingRoutes(db))
     .route('/api', bookRoutes(db, today))

@@ -20,6 +20,12 @@ export const trackers = sqliteTable('trackers', {
   minutesPerUnit: real('minutes_per_unit'),
   /** Saved order: ascending, ties by id. Set by the server on create and by PUT /api/trackers/order. */
   position: integer('position').notNull().default(0),
+  /** Set ⇒ this tracker is a course (quantity trackers only): the number of units in it. */
+  totalUnits: integer('total_units'),
+  /** Units of the course done before tracking began; count toward progress, not time. */
+  unitsBefore: integer('units_before').notNull().default(0),
+  /** Set ⇒ the course is done ('YYYY-MM-DD'). Always implies `archived`; see PATCH /api/trackers/:id. */
+  finished: text('finished'),
 });
 
 export const entries = sqliteTable(
