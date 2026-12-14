@@ -357,12 +357,13 @@ Example: *Read 20 books in 2026.*
    Ungrouped trackers and each subject section also get a **Time** chart
    (hours, stacked by every tracker that counts toward time) when some of
    their time isn't on a unit chart already, i.e. any of them is estimated or
-   a course not in a minute unit, and there is time in the range. It is titled **Estimated total
+   not in a minute unit (a course, or one turned back with logged minutes),
+   and there is time in the range. It is titled **Estimated total
    time** when any of them is estimated. Estimated trackers are marked: lighter
    fill and "(est.)" in the legend, which estimated charts always show;
    courses are solid. A tracker keeps
    one colour across a section's charts. Archived trackers still chart while
-   they have data in the range. Chart titles name the unit and bucket ("Minutes
+   they have data in the range (a total, logged minutes, a rating or a check). Chart titles name the unit and bucket ("Minutes
    per week"). A subject section lists days logged per check tracker, and with
    nothing in the range says so instead of showing empty charts.
 

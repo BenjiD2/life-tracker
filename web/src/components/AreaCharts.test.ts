@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { groupBySubject } from '../../../shared/subjects';
 import type { DashboardData, Tracker } from '../../../shared/types';
-import { quantityCharts, subjectTimeChart } from './AreaCharts';
+import { hours } from '../format';
+import { quantityCharts, subjectTimeChart, visibleTrackers } from './AreaCharts';
 
 const tracker = (id: number, extra: Partial<Tracker>): Tracker => ({
   id, areaId: 1, name: `T${id}`, kind: 'quantity', unit: 'Lesson', archived: false, subject: null, minutesPerUnit: null,
@@ -39,6 +40,16 @@ describe('quantityCharts time chart', () => {
     expect(timeChart([tracker(1, { unit: 'minutes' })], { 1: 30 })).toBeUndefined());
   it('a course in a minute unit alone gets no time chart (its unit chart already shows its time)', () =>
     expect(timeChart([tracker(1, { unit: 'minutes', totalUnits: 600 })], { 1: 30 })).toBeUndefined());
+  it('a course turned back, in lessons with no estimate, keeps its logged hours on a time chart', () => {
+    const turnedBack = tracker(1, { name: 'Core Theory' });
+    const spec = timeChart([turnedBack], { 1: 50 });
+    expect(spec?.title).toBe('Time per week (hours)');
+    expect(spec?.series.map((s) => s.label)).toEqual(['Core Theory']);
+    expect(spec?.rows[0].t1).toBe(hours(50));
+  });
+  it('an estimate on a minute unit still gets a time chart (its unit chart shows value, not time)', () =>
+    expect(timeChart([tracker(1, { unit: 'minutes', minutesPerUnit: 2 })], { 1: 60 })?.title)
+      .toBe('Estimated total time per week (hours)'));
   it('no time logged, no chart', () => expect(timeChart([tracker(1, { totalUnits: 20 })], { 1: 0 })).toBeUndefined());
 });
 
@@ -51,4 +62,18 @@ describe('subjectTimeChart title', () => {
     expect(twoSubjects({ unit: 'minutes' })).toBe('Time by subject per week (hours)'));
   it('an estimated tracker in the area: "Estimated time by subject"', () =>
     expect(twoSubjects({ minutesPerUnit: 30 })).toBe('Estimated time by subject per week (hours)'));
+});
+
+describe('visibleTrackers', () => {
+  it('keeps a finished (archived) course whose range has minutes but 0 lessons', () => {
+    const done = tracker(1, { totalUnits: 20, finished: '2026-12-10', archived: true });
+    const d = { ...data([done], { 1: 40 }), trackerTotals: [{ trackerId: 1, periodStart: X, total: 0 }] } as DashboardData;
+    expect(visibleTrackers([done], d)).toEqual([done]);
+    expect(quantityCharts(visibleTrackers([done], d), d).find((s) => s.unit === 'h')?.rows[0].t1).toBe(hours(40));
+  });
+  it('still drops an archived tracker with nothing in the range', () => {
+    const old = tracker(1, { archived: true });
+    const d = { ...data([old], { 1: 0 }), trackerTotals: [{ trackerId: 1, periodStart: X, total: 0 }] } as DashboardData;
+    expect(visibleTrackers([old], d)).toEqual([]);
+  });
 });

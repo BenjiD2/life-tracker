@@ -1,5 +1,5 @@
 import { addDays, daysBetween } from '../../../shared/dates';
-import { isCourse, isEstimated, isMinuteUnit, minutesBySubject, type SubjectGroup } from '../../../shared/subjects';
+import { isEstimated, isMinuteUnit, minutesBySubject, type SubjectGroup } from '../../../shared/subjects';
 import type { DashboardData, Tracker } from '../../../shared/types';
 import { formatMonth, formatShort, hours } from '../format';
 import type { Row } from './runningTotal';
@@ -28,11 +28,15 @@ const totalOf = (data: DashboardData, id: number, x: string) =>
 const minutesOf = (data: DashboardData, id: number, x: string) =>
   data.trackerMinutes.find((w) => w.trackerId === id && w.periodStart === x)?.minutes ?? 0;
 
-/** Archived trackers still chart while they have data in the range. */
+/**
+ * Archived trackers still chart while they have data in the range. Logged minutes count on their own: a finished
+ * course's days can have time but 0 lessons.
+ */
 export function visibleTrackers(trackers: Tracker[], data: DashboardData): Tracker[] {
   return trackers.filter(
     (t) => !t.archived
       || data.trackerTotals.some((w) => w.trackerId === t.id && w.total > 0)
+      || data.trackerMinutes.some((w) => w.trackerId === t.id && w.minutes > 0)
       || data.mood.some((m) => m.trackerId === t.id)
       || data.checkDays.some((c) => c.trackerId === t.id),
   );
@@ -40,7 +44,7 @@ export function visibleTrackers(trackers: Tracker[], data: DashboardData): Track
 
 /**
  * One chart per unit (units never share an axis), stacked by tracker, then total time when an estimated tracker or
- * a course has time a unit chart doesn't show ("Estimated …" when any estimate is in it). Charts with nothing logged
+ * one outside a minute unit has time a unit chart doesn't show ("Estimated …" when any estimate is in it). Charts with nothing logged
  * are dropped.
  */
 export function quantityCharts(trackers: Tracker[], data: DashboardData): BarSpec[] {
@@ -65,9 +69,10 @@ export function quantityCharts(trackers: Tracker[], data: DashboardData): BarSpe
   const timed = trackers.filter((t) => data.trackerMinutes.some((w) => w.trackerId === t.id));
   // Decided on raw minutes: a few minutes a bucket rounds to 0.0 h but is still time.
   const anyTime = data.trackerMinutes.some((w) => w.minutes > 0 && timed.some((t) => t.id === w.trackerId));
-  // Only worth a chart when some time isn't already on a unit chart: an estimate's, or a course's not in a minute unit.
+  // Only worth a chart when some time isn't already on a unit chart: an estimate's (its unit chart shows value, not
+  // time, even in a minute unit), or any tracker's not in a minute unit (a course, or one turned back from a course).
   const anyEstimated = timed.some(isEstimated);
-  if (anyTime && (anyEstimated || timed.some((t) => isCourse(t) && !isMinuteUnit(t.unit)))) {
+  if (anyTime && timed.some((t) => isEstimated(t) || !isMinuteUnit(t.unit))) {
     specs.push({
       title: timeTitle(anyEstimated, `per ${data.bucket} (hours)`, 'Estimated total time'),
       unit: 'h',
