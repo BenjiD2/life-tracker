@@ -1,20 +1,22 @@
 import { periodBounds } from '../../shared/dates';
-import type { DateStr, Period } from '../../shared/types';
+import type { Book, DateStr, Period, ReadingLogRow } from '../../shared/types';
 import { bucketStarts } from './buckets';
+
+/** The reading-log fields the page maths needs. */
+export type LogRow = Pick<ReadingLogRow, 'bookId' | 'date' | 'pageReached'>;
+/** The book fields the page maths needs: where tracking began and how its pages map to printed pages. */
+export type BookPaging = Pick<Book, 'id' | 'startPage' | 'totalPages' | 'printedPages'>;
 
 /**
  * Pages read on each date: for every book, its page position minus the previous
  * position, summed across books. Logs may arrive in any order. Before a book's first log
- * the position is its starting page from `startPages` (progress from before tracking), else 0.
+ * the position is its `startPage` (progress from before tracking); a book not in `books` starts at 0.
  * A downward correction counts as 0 pages, never negative.
- * Each book's gaps are multiplied by its entry in `scales` (missing = 1), so with
- * printed-page scales the result is in printed pages; values are left unrounded.
+ * A book with `printedPages` has its gaps scaled by printedPages / totalPages, so the result is
+ * in printed pages; values are left unrounded.
  */
-export function pagesReadByDate(
-  logs: { bookId: number; date: DateStr; pageReached: number }[],
-  startPages: ReadonlyMap<number, number> = new Map(),
-  scales: ReadonlyMap<number, number> = new Map(),
-): Map<DateStr, number> {
+export function pagesReadByDate(logs: readonly LogRow[], books: readonly BookPaging[]): Map<DateStr, number> {
+  const byId = new Map(books.map((b) => [b.id, b]));
   const out = new Map<DateStr, number>();
   const sorted = [...logs].sort((a, b) => a.bookId - b.bookId || a.date.localeCompare(b.date));
   let prevBook: number | null = null;
@@ -23,8 +25,9 @@ export function pagesReadByDate(
   for (const log of sorted) {
     if (log.bookId !== prevBook) {
       prevBook = log.bookId;
-      prevPage = startPages.get(log.bookId) ?? 0;
-      scale = scales.get(log.bookId) ?? 1;
+      const book = byId.get(log.bookId);
+      prevPage = book?.startPage ?? 0;
+      scale = book?.printedPages != null ? book.printedPages / book.totalPages : 1;
     }
     out.set(log.date, (out.get(log.date) ?? 0) + Math.max(0, log.pageReached - prevPage) * scale);
     prevPage = log.pageReached;
@@ -32,20 +35,16 @@ export function pagesReadByDate(
   return out;
 }
 
-/** Each book with a printed page count → printedPages / totalPages, the scale that turns its pages into printed pages. */
-export function bookScales(books: { id: number; totalPages: number; printedPages: number | null }[]): Map<number, number> {
-  return new Map(books.flatMap((b) => (b.printedPages === null ? [] : [[b.id, b.printedPages / b.totalPages] as const])));
+/** Dates with any pages read, from pagesReadByDate's output (a downward correction alone is not reading). */
+export function datesWithPages(pagesByDate: ReadonlyMap<DateStr, number>): Set<DateStr> {
+  const out = new Set<DateStr>();
+  for (const [date, pages] of pagesByDate) if (pages > 0) out.add(date);
+  return out;
 }
 
-/** Dates on which any pages were read (a downward correction alone is not reading). */
-export function readingDates(
-  logs: { bookId: number; date: DateStr; pageReached: number }[],
-  startPages: ReadonlyMap<number, number> = new Map(),
-  scales: ReadonlyMap<number, number> = new Map(),
-): Set<DateStr> {
-  const out = new Set<DateStr>();
-  for (const [date, pages] of pagesReadByDate(logs, startPages, scales)) if (pages > 0) out.add(date);
-  return out;
+/** Dates on which any pages were read. */
+export function readingDates(logs: readonly LogRow[], books: readonly BookPaging[]): Set<DateStr> {
+  return datesWithPages(pagesReadByDate(logs, books));
 }
 
 /**
@@ -72,7 +71,7 @@ export function pagesPerBucket(
 }
 
 /** Each logged book's page position on its latest logged date. */
-export function latestPages(logs: { bookId: number; date: DateStr; pageReached: number }[]): Map<number, number> {
+export function latestPages(logs: readonly LogRow[]): Map<number, number> {
   const latest = new Map<number, { date: DateStr; page: number }>();
   for (const log of logs) {
     const held = latest.get(log.bookId);

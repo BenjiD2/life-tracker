@@ -6,7 +6,7 @@ import type { Db } from '../db/client';
 import { areas, books, entries, feelings, goalItems, goals, readingLog, trackers } from '../db/schema';
 import { goalProgress } from '../stats/goals';
 import { feelingDates } from '../stats/feelings';
-import { bookScales, readingDates } from '../stats/reading';
+import { readingDates } from '../stats/reading';
 import { activeDates } from '../stats/streaks';
 
 /**
@@ -24,10 +24,7 @@ export function goalsWithProgress(db: Db, today: DateStr, onlyId?: number): Goal
   const booksAreaIds = new Set(allAreas.filter(isBooksArea).map((a) => a.id));
   const moodAreaIds = new Set(allAreas.filter(isMoodArea).map((a) => a.id));
   const feelDays = moodAreaIds.size > 0 ? feelingDates(db.select().from(feelings).all()) : new Set<DateStr>();
-  const readDays =
-    booksAreaIds.size > 0
-      ? readingDates(db.select().from(readingLog).all(), new Map(allBooks.map((b) => [b.id, b.startPage])), bookScales(allBooks))
-      : new Set<DateStr>();
+  const readDays = booksAreaIds.size > 0 ? readingDates(db.select().from(readingLog).all(), allBooks) : new Set<DateStr>();
 
   return goalRows.map((goal) => {
     const items = allItems.filter((i) => i.goalId === goal.id);

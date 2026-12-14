@@ -8,7 +8,7 @@ import { areas, books, entries, feelings, readingLog, trackers } from '../db/sch
 import { bucketFor } from '../stats/buckets';
 import { checkDaysInRange, ratingSeries, totalsPerBucket } from '../stats/dashboard';
 import { feelingDates, feelingsPerBucket, lowMoodDates, lowMoodFeelings } from '../stats/feelings';
-import { bookScales, pagesPerBucket, pagesReadByDate, readingDates } from '../stats/reading';
+import { datesWithPages, pagesPerBucket, pagesReadByDate } from '../stats/reading';
 import { activeDates, datesInRange } from '../stats/streaks';
 import { minutesPerBucket } from '../stats/time';
 import { goalsWithProgress } from './goal-progress';
@@ -23,11 +23,8 @@ export function dashboardRoutes(db: Db, today: () => DateStr) {
     const allTrackers = db.select().from(trackers).all();
     const allEntries = db.select().from(entries).all();
     // Deltas need each book's full history, so diff everything, then keep the range.
-    const logs = db.select().from(readingLog).all();
-    const allBooks = db.select().from(books).all();
-    const startPages = new Map(allBooks.map((b) => [b.id, b.startPage]));
-    const scales = bookScales(allBooks); // ebook pages → printed pages
-    const readDays = readingDates(logs, startPages, scales);
+    const pagesByDate = pagesReadByDate(db.select().from(readingLog).all(), db.select().from(books).all());
+    const readDays = datesWithPages(pagesByDate);
 
     const feelingRows = db.select().from(feelings).all();
     const feelDays = feelingDates(feelingRows);
@@ -50,7 +47,7 @@ export function dashboardRoutes(db: Db, today: () => DateStr) {
       trackerMinutes: minutesPerBucket(allTrackers, allEntries, from, to, bucket),
       checkDays: checkDaysInRange(allTrackers, allEntries, from, to),
       mood: ratingSeries(allTrackers, allEntries, from, to),
-      pagesRead: pagesPerBucket(pagesReadByDate(logs, startPages, scales), from, to, bucket),
+      pagesRead: pagesPerBucket(pagesByDate, from, to, bucket),
       feelingsPerBucket: feelingsPerBucket(feelingRows, from, to, bucket),
       lowMood: { days: lowDates.size, feelings: lowMoodFeelings(feelingRows, lowDates) },
     };
